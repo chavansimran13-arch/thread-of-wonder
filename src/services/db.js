@@ -1,11 +1,11 @@
 import { supabase, isSupabaseConfigured } from './supabase';
-import { initialProducts } from '../data/products';
-import { initialGalleryReviews } from '../data/gallery';
+import { PRODUCTS } from '../data/products';
+import { GALLERY_ITEMS } from '../data/gallery';
 
 // 1. Fetch Products
 export const fetchProducts = async () => {
   if (!isSupabaseConfigured()) {
-    return initialProducts;
+    return PRODUCTS;
   }
   try {
     const { data, error } = await supabase
@@ -14,12 +14,12 @@ export const fetchProducts = async () => {
       .order('created_at', { ascending: false });
 
     if (error || !data || data.length === 0) {
-      return initialProducts;
+      return PRODUCTS;
     }
     return data;
   } catch (err) {
     console.warn('Supabase fetch products error, using fallback data:', err);
-    return initialProducts;
+    return PRODUCTS;
   }
 };
 
@@ -110,7 +110,7 @@ export const submitCustomOrderRequest = async (customPayload) => {
 // 5. Fetch Customer Reviews
 export const fetchReviews = async () => {
   if (!isSupabaseConfigured()) {
-    return initialGalleryReviews;
+    return GALLERY_ITEMS;
   }
 
   try {
@@ -120,10 +120,10 @@ export const fetchReviews = async () => {
       .order('created_at', { ascending: false });
 
     if (error || !data || data.length === 0) {
-      return initialGalleryReviews;
+      return GALLERY_ITEMS;
     }
     return data;
   } catch (err) {
-    return initialGalleryReviews;
+    return GALLERY_ITEMS;
   }
 };
