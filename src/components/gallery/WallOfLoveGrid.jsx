@@ -1,16 +1,38 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { GALLERY_ITEMS } from '../../data/gallery';
 import { Sparkles, Heart, Eye, X } from 'lucide-react';
+import { fetchReviews } from '../../services/db';
 
 export default function WallOfLoveGrid() {
+  const [items, setItems] = useState(GALLERY_ITEMS);
   const [selectedImage, setSelectedImage] = useState(null);
   const [activeFilter, setActiveFilter] = useState('All');
+
+  useEffect(() => {
+    let isMounted = true;
+    fetchReviews().then((dbData) => {
+      if (isMounted && dbData && dbData.length > 0) {
+        // Map DB reviews to gallery format
+        const mapped = dbData.map((r) => ({
+          id: r.id,
+          title: r.product_name || r.user_name || 'Customer Moment',
+          tag: 'Customer Moments',
+          image: r.photo_url || 'https://images.unsplash.com/photo-1584992236310-6edddc08acff?auto=format&fit=crop&w=800&q=80',
+          caption: r.comment
+        }));
+        setItems([...mapped, ...GALLERY_ITEMS]);
+      }
+    });
+    return () => {
+      isMounted = false;
+    };
+  }, []);
 
   const filters = ['All', 'Artist Studio', 'Customer Moments', 'Custom Orders', 'Unboxing'];
 
   const filteredItems = activeFilter === 'All'
-    ? GALLERY_ITEMS
-    : GALLERY_ITEMS.filter((item) => item.tag === activeFilter);
+    ? items
+    : items.filter((item) => item.tag === activeFilter);
 
   return (
     <div className="py-12 bg-yarn-knit min-h-screen">

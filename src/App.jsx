@@ -24,6 +24,7 @@ import WallOfLoveGrid from './components/gallery/WallOfLoveGrid';
 import ContactPage from './components/pages/ContactPage';
 
 import CartDrawer from './components/shopping/CartDrawer';
+import WishlistDrawer from './components/shopping/WishlistDrawer';
 import CheckoutModal from './components/payment/CheckoutModal';
 import OrderTrackerModal from './components/tracking/OrderTrackerModal';
 import PolicyModal from './components/pages/PolicyModal';
@@ -127,6 +128,7 @@ export default function App() {
 
               {/* 5. Modals & Drawers */}
               <CartDrawer onProceedCheckout={() => setIsCheckoutOpen(true)} />
+              <WishlistDrawer />
               
               <ProductDetailModal
                 product={quickViewProduct}
