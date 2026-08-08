@@ -88,10 +88,21 @@ export function AuthProvider({ children }) {
     if (error) throw error;
   };
 
+  const ADMIN_EMAILS = [
+    'adityaghune007@gmail.com',
+    'ghunebabita@gmail.com',
+    'admin@threadsofwonder.com'
+  ];
+
+  const isAdmin = Boolean(
+    user && (ADMIN_EMAILS.includes(user.email?.toLowerCase()) || user.user_metadata?.role === 'admin')
+  );
+
   const value = {
     user,
     session,
     loading,
+    isAdmin,
     isConfigured: isSupabaseConfigured(),
     signUp,
     signIn,

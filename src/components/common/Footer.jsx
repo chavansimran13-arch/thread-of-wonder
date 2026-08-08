@@ -1,7 +1,9 @@
 import React from 'react';
 import { Heart, Mail, MessageCircle, MapPin, Send, Sparkles, Camera, Globe } from 'lucide-react';
+import { useAuth } from '../../context/AuthContext';
 
 export default function Footer({ onOpenTab, onOpenPolicy, onOpenAdmin }) {
+  const { isAdmin } = useAuth();
   return (
     <footer className="bg-[#FFEECC]/40 border-t border-[#FEBBCC]/40 pt-16 pb-12 relative overflow-hidden">
       
@@ -61,11 +63,13 @@ export default function Footer({ onOpenTab, onOpenPolicy, onOpenAdmin }) {
               <li><button onClick={() => onOpenPolicy('shipping')} className="hover:text-[#D66A8A] transition-colors">Shipping & Delivery Policy</button></li>
               <li><button onClick={() => onOpenPolicy('privacy')} className="hover:text-[#D66A8A] transition-colors">Privacy Policy</button></li>
               <li><button onClick={() => onOpenTab('contact')} className="hover:text-[#D66A8A] transition-colors">Contact Support</button></li>
-              <li>
-                <button onClick={onOpenAdmin} className="hover:text-[#D66A8A] font-bold text-[#D96B84] transition-colors">
-                  🛡️ Artisan Admin Portal
-                </button>
-              </li>
+              {isAdmin && (
+                <li>
+                  <button onClick={onOpenAdmin} className="hover:text-[#D66A8A] font-bold text-[#D96B84] transition-colors">
+                    🛡️ Artisan Admin Portal
+                  </button>
+                </li>
+              )}
             </ul>
           </div>
 

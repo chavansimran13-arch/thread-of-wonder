@@ -5,7 +5,7 @@ import { useWishlist } from '../../context/WishlistContext';
 import { useAuth } from '../../context/AuthContext';
 
 export default function Header({ currentTab, setCurrentTab, onOpenSearch, onOpenTracker, onOpenAuth, onOpenAdmin }) {
-  const { user, signOut } = useAuth();
+  const { user, signOut, isAdmin } = useAuth();
   const [userDropdownOpen, setUserDropdownOpen] = useState(false);
   const { totalItemCount, setIsCartOpen } = useCart();
   const { wishlist, setIsWishlistOpen } = useWishlist();
@@ -118,7 +118,7 @@ export default function Header({ currentTab, setCurrentTab, onOpenSearch, onOpen
                       >
                         <Truck size={14} className="text-[#D66A8A]" /> My Orders
                       </button>
-                      {onOpenAdmin && (
+                      {isAdmin && onOpenAdmin && (
                         <button
                           onClick={() => {
                             onOpenAdmin();

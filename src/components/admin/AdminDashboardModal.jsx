@@ -1,10 +1,12 @@
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { X, Package, Palette, Plus, RefreshCw, CheckCircle2, Clock, Truck, ShieldCheck, Tag, Eye } from 'lucide-react';
+import { X, Package, Palette, Plus, RefreshCw, CheckCircle2, Clock, Truck, ShieldCheck, Tag, Eye, Lock } from 'lucide-react';
 import { supabase, isSupabaseConfigured } from '../../services/supabase';
 import { fetchProducts } from '../../services/db';
+import { useAuth } from '../../context/AuthContext';
 
 export default function AdminDashboardModal({ isOpen, onClose }) {
+  const { isAdmin, user } = useAuth();
   const [activeTab, setActiveTab] = useState('orders'); // 'orders', 'custom', 'products'
   const [orders, setOrders] = useState([]);
   const [customRequests, setCustomRequests] = useState([]);
@@ -107,6 +109,45 @@ export default function AdminDashboardModal({ isOpen, onClose }) {
   };
 
   if (!isOpen) return null;
+
+  if (!isAdmin) {
+    return (
+      <AnimatePresence>
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
+          <motion.div
+            initial={{ opacity: 0, scale: 0.95 }}
+            animate={{ opacity: 1, scale: 1 }}
+            exit={{ opacity: 0, scale: 0.95 }}
+            className="relative w-full max-w-md p-8 bg-[#FFFDF9] rounded-3xl shadow-2xl border border-[#FEBBCC] text-center space-y-4"
+          >
+            <button
+              onClick={onClose}
+              className="absolute top-4 right-4 p-2 text-[#8C7A75] hover:text-[#3A2E2B] rounded-full"
+            >
+              <X size={20} />
+            </button>
+
+            <div className="w-16 h-16 bg-red-100 text-red-600 rounded-full flex items-center justify-center mx-auto">
+              <Lock size={32} />
+            </div>
+
+            <h3 className="text-2xl font-serif font-bold text-[#3A2E2B]">Access Denied</h3>
+            <p className="text-xs text-[#8C7A75] leading-relaxed">
+              The Artisan Portal is restricted exclusively to store owners and administrators.
+              {user ? ` (${user.email} is not authorized)` : ' Please sign in with an admin account.'}
+            </p>
+
+            <button
+              onClick={onClose}
+              className="w-full py-3 bg-[#D96B84] text-white font-bold text-xs rounded-xl shadow-md"
+            >
+              Back to Store
+            </button>
+          </motion.div>
+        </div>
+      </AnimatePresence>
+    );
+  }
 
   return (
     <AnimatePresence>
