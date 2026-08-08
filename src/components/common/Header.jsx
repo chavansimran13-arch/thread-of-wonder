@@ -1,9 +1,12 @@
 import React, { useState } from 'react';
-import { Search, Heart, ShoppingBag, Menu, X, Sparkles, Truck, User } from 'lucide-react';
+import { Search, Heart, ShoppingBag, Menu, X, Sparkles, Truck, User, LogOut } from 'lucide-react';
 import { useCart } from '../../context/CartContext';
 import { useWishlist } from '../../context/WishlistContext';
+import { useAuth } from '../../context/AuthContext';
 
-export default function Header({ currentTab, setCurrentTab, onOpenSearch, onOpenTracker }) {
+export default function Header({ currentTab, setCurrentTab, onOpenSearch, onOpenTracker, onOpenAuth }) {
+  const { user, signOut } = useAuth();
+  const [userDropdownOpen, setUserDropdownOpen] = useState(false);
   const { totalItemCount, setIsCartOpen } = useCart();
   const { wishlist, setIsWishlistOpen } = useWishlist();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -83,6 +86,60 @@ export default function Header({ currentTab, setCurrentTab, onOpenSearch, onOpen
             >
               <Search className="w-5 h-5" />
             </button>
+
+            {/* User Account / Auth Button */}
+            <div className="relative">
+              {user ? (
+                <div>
+                  <button
+                    onClick={() => setUserDropdownOpen(!userDropdownOpen)}
+                    className="flex items-center space-x-1.5 p-1.5 text-[#5C4033] hover:text-[#D66A8A] transition-colors rounded-full hover:bg-[#FFEECC]/50 border border-[#FEBBCC]/60"
+                    title={user.user_metadata?.full_name || user.email}
+                  >
+                    <div className="w-7 h-7 rounded-full bg-gradient-to-tr from-[#FEBBCC] to-[#D66A8A] text-white flex items-center justify-center text-xs font-bold shadow-xs">
+                      {(user.user_metadata?.full_name || user.email || 'U').charAt(0).toUpperCase()}
+                    </div>
+                  </button>
+
+                  {userDropdownOpen && (
+                    <div className="absolute right-0 mt-2 w-52 bg-[#FFFDF9] border border-[#FEBBCC]/40 rounded-2xl shadow-xl py-2 z-50 animate-in fade-in slide-in-from-top-2">
+                      <div className="px-4 py-2 border-b border-[#FEBBCC]/20">
+                        <p className="text-xs font-bold text-[#3A2E2B] truncate">
+                          {user.user_metadata?.full_name || 'Valued Artisan Customer'}
+                        </p>
+                        <p className="text-[11px] text-[#8C7A75] truncate">{user.email}</p>
+                      </div>
+                      <button
+                        onClick={() => {
+                          onOpenTracker();
+                          setUserDropdownOpen(false);
+                        }}
+                        className="w-full text-left px-4 py-2 text-xs font-medium text-[#3A2E2B] hover:bg-[#FFF5F7] flex items-center gap-2"
+                      >
+                        <Truck size={14} className="text-[#D66A8A]" /> My Orders
+                      </button>
+                      <button
+                        onClick={() => {
+                          signOut();
+                          setUserDropdownOpen(false);
+                        }}
+                        className="w-full text-left px-4 py-2 text-xs font-medium text-red-600 hover:bg-red-50 flex items-center gap-2"
+                      >
+                        <LogOut size={14} /> Sign Out
+                      </button>
+                    </div>
+                  )}
+                </div>
+              ) : (
+                <button
+                  onClick={onOpenAuth}
+                  className="p-2 text-[#5C4033] hover:text-[#D66A8A] transition-colors rounded-full hover:bg-[#FFEECC]/50"
+                  title="Sign In / Register"
+                >
+                  <User className="w-5 h-5" />
+                </button>
+              )}
+            </div>
 
             {/* Order Tracker Trigger */}
             <button

@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { AnimatePresence } from 'framer-motion';
+import { AuthProvider } from './context/AuthContext';
 import { CartProvider } from './context/CartContext';
 import { WishlistProvider } from './context/WishlistContext';
 
@@ -8,6 +9,7 @@ import AnnouncementBar from './components/common/AnnouncementBar';
 import Header from './components/common/Header';
 import Footer from './components/common/Footer';
 import SearchModal from './components/common/SearchModal';
+import AuthModal from './components/common/AuthModal';
 
 import HeroSection from './components/home/HeroSection';
 import CategoryGrid from './components/home/CategoryGrid';
@@ -34,6 +36,7 @@ export default function App() {
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [isTrackerOpen, setIsTrackerOpen] = useState(false);
   const [isCheckoutOpen, setIsCheckoutOpen] = useState(false);
+  const [isAuthOpen, setIsAuthOpen] = useState(false);
   const [activePolicyType, setActivePolicyType] = useState(null);
 
   const handleSelectCategory = (catId) => {
@@ -43,29 +46,31 @@ export default function App() {
   };
 
   return (
-    <CartProvider>
-      <WishlistProvider>
-        <div className="min-h-screen bg-[#FFFDF9] text-[#3A2E2B] selection:bg-[#FEBBCC] selection:text-[#3A2E2B]">
-          
-          {/* 1. Animated Yarn Thread & Quotes Loader */}
-          <AnimatePresence>
-            {isLoading && <AnimatedYarnLoader onFinish={() => setIsLoading(false)} />}
-          </AnimatePresence>
+    <AuthProvider>
+      <CartProvider>
+        <WishlistProvider>
+          <div className="min-h-screen bg-[#FFFDF9] text-[#3A2E2B] selection:bg-[#FEBBCC] selection:text-[#3A2E2B]">
+            
+            {/* 1. Animated Yarn Thread & Quotes Loader */}
+            <AnimatePresence>
+              {isLoading && <AnimatedYarnLoader onFinish={() => setIsLoading(false)} />}
+            </AnimatePresence>
 
-          {!isLoading && (
-            <div className="flex flex-col min-h-screen">
-              
-              {/* 2. Top Banner & Navigation Header */}
-              <AnnouncementBar />
-              <Header
-                currentTab={currentTab}
-                setCurrentTab={(tab) => {
-                  setCurrentTab(tab);
-                  window.scrollTo({ top: 0, behavior: 'smooth' });
-                }}
-                onOpenSearch={() => setIsSearchOpen(true)}
-                onOpenTracker={() => setIsTrackerOpen(true)}
-              />
+            {!isLoading && (
+              <div className="flex flex-col min-h-screen">
+                
+                {/* 2. Top Banner & Navigation Header */}
+                <AnnouncementBar />
+                <Header
+                  currentTab={currentTab}
+                  setCurrentTab={(tab) => {
+                    setCurrentTab(tab);
+                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                  }}
+                  onOpenSearch={() => setIsSearchOpen(true)}
+                  onOpenTracker={() => setIsTrackerOpen(true)}
+                  onOpenAuth={() => setIsAuthOpen(true)}
+                />
 
               {/* 3. Main Page Content View */}
               <main className="flex-1">
@@ -142,11 +147,17 @@ export default function App() {
                 onClose={() => setActivePolicyType(null)}
               />
 
+              <AuthModal
+                isOpen={isAuthOpen}
+                onClose={() => setIsAuthOpen(false)}
+              />
+
             </div>
           )}
 
         </div>
       </WishlistProvider>
     </CartProvider>
+    </AuthProvider>
   );
 }
