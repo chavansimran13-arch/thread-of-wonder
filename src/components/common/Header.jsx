@@ -4,7 +4,7 @@ import { useCart } from '../../context/CartContext';
 import { useWishlist } from '../../context/WishlistContext';
 import { useAuth } from '../../context/AuthContext';
 
-export default function Header({ currentTab, setCurrentTab, onOpenSearch, onOpenTracker, onOpenAuth, onOpenAdmin }) {
+export default function Header({ currentTab, setCurrentTab, onOpenSearch, onOpenTracker, onOpenAuth, onOpenAdmin, onOpenProfile }) {
   const { user, signOut, isAdmin } = useAuth();
   const [userDropdownOpen, setUserDropdownOpen] = useState(false);
   const { totalItemCount, setIsCartOpen } = useCart();
@@ -111,12 +111,21 @@ export default function Header({ currentTab, setCurrentTab, onOpenSearch, onOpen
                       </div>
                       <button
                         onClick={() => {
+                          if (onOpenProfile) onOpenProfile();
+                          setUserDropdownOpen(false);
+                        }}
+                        className="w-full text-left px-4 py-2 text-xs font-bold text-[#3A2E2B] hover:bg-[#FFF5F7] flex items-center gap-2"
+                      >
+                        <User size={14} className="text-[#D66A8A]" /> My Account & Orders
+                      </button>
+                      <button
+                        onClick={() => {
                           onOpenTracker();
                           setUserDropdownOpen(false);
                         }}
-                        className="w-full text-left px-4 py-2 text-xs font-medium text-[#3A2E2B] hover:bg-[#FFF5F7] flex items-center gap-2"
+                        className="w-full text-left px-4 py-2 text-xs font-medium text-[#7A6965] hover:bg-[#FFF5F7] flex items-center gap-2"
                       >
-                        <Truck size={14} className="text-[#D66A8A]" /> My Orders
+                        <Truck size={14} className="text-[#D66A8A]" /> Track Existing Order
                       </button>
                       {isAdmin && onOpenAdmin && (
                         <button
