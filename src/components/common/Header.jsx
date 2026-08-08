@@ -4,7 +4,7 @@ import { useCart } from '../../context/CartContext';
 import { useWishlist } from '../../context/WishlistContext';
 import { useAuth } from '../../context/AuthContext';
 
-export default function Header({ currentTab, setCurrentTab, onOpenSearch, onOpenTracker, onOpenAuth }) {
+export default function Header({ currentTab, setCurrentTab, onOpenSearch, onOpenTracker, onOpenAuth, onOpenAdmin }) {
   const { user, signOut } = useAuth();
   const [userDropdownOpen, setUserDropdownOpen] = useState(false);
   const { totalItemCount, setIsCartOpen } = useCart();
@@ -118,6 +118,28 @@ export default function Header({ currentTab, setCurrentTab, onOpenSearch, onOpen
                       >
                         <Truck size={14} className="text-[#D66A8A]" /> My Orders
                       </button>
+                      {onOpenAdmin && (
+                        <button
+                          onClick={() => {
+                            onOpenAdmin();
+                            setUserDropdownOpen(false);
+                          }}
+                          className="w-full text-left px-4 py-2 text-xs font-bold text-[#D96B84] hover:bg-[#FFF5F7] flex items-center gap-2"
+                        >
+                          🛡️ Artisan Portal
+                        </button>
+                      )}
+                      <button
+                        onClick={() => {
+                          signOut();
+                          setUserDropdownOpen(false);
+                        }}
+                        className="w-full text-left px-4 py-2 text-xs font-medium text-red-600 hover:bg-red-50 flex items-center gap-2"
+                      >
+                        <LogOut size={14} /> Sign Out
+                      </button>
+                    </div>
+                  )}
                       <button
                         onClick={() => {
                           signOut();

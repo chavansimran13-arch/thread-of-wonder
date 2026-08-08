@@ -10,6 +10,7 @@ import Header from './components/common/Header';
 import Footer from './components/common/Footer';
 import SearchModal from './components/common/SearchModal';
 import AuthModal from './components/common/AuthModal';
+import AdminDashboardModal from './components/admin/AdminDashboardModal';
 
 import HeroSection from './components/home/HeroSection';
 import CategoryGrid from './components/home/CategoryGrid';
@@ -37,6 +38,7 @@ export default function App() {
   const [isTrackerOpen, setIsTrackerOpen] = useState(false);
   const [isCheckoutOpen, setIsCheckoutOpen] = useState(false);
   const [isAuthOpen, setIsAuthOpen] = useState(false);
+  const [isAdminOpen, setIsAdminOpen] = useState(false);
   const [activePolicyType, setActivePolicyType] = useState(null);
 
   const handleSelectCategory = (catId) => {
@@ -70,6 +72,7 @@ export default function App() {
                   onOpenSearch={() => setIsSearchOpen(true)}
                   onOpenTracker={() => setIsTrackerOpen(true)}
                   onOpenAuth={() => setIsAuthOpen(true)}
+                  onOpenAdmin={() => setIsAdminOpen(true)}
                 />
 
               {/* 3. Main Page Content View */}
@@ -116,6 +119,7 @@ export default function App() {
                   window.scrollTo({ top: 0, behavior: 'smooth' });
                 }}
                 onOpenPolicy={(policy) => setActivePolicyType(policy)}
+                onOpenAdmin={() => setIsAdminOpen(true)}
               />
 
               {/* 5. Modals & Drawers */}
@@ -150,6 +154,11 @@ export default function App() {
               <AuthModal
                 isOpen={isAuthOpen}
                 onClose={() => setIsAuthOpen(false)}
+              />
+
+              <AdminDashboardModal
+                isOpen={isAdminOpen}
+                onClose={() => setIsAdminOpen(false)}
               />
 
             </div>

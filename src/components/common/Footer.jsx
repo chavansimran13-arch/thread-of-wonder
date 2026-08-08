@@ -1,7 +1,7 @@
 import React from 'react';
 import { Heart, Mail, MessageCircle, MapPin, Send, Sparkles, Camera, Globe } from 'lucide-react';
 
-export default function Footer({ onOpenTab, onOpenPolicy }) {
+export default function Footer({ onOpenTab, onOpenPolicy, onOpenAdmin }) {
   return (
     <footer className="bg-[#FFEECC]/40 border-t border-[#FEBBCC]/40 pt-16 pb-12 relative overflow-hidden">
       
@@ -55,13 +55,17 @@ export default function Footer({ onOpenTab, onOpenPolicy }) {
 
           {/* Customer Care */}
           <div>
-            <h4 className="text-xs font-bold uppercase tracking-wider text-[#3A2E2B] mb-4">Customer Care</h4>
+            <h4 className="text-xs font-bold uppercase tracking-wider text-[#3A2E2B] mb-4">Customer Care & Admin</h4>
             <ul className="space-y-2 text-xs text-[#7A6965]">
               <li><button onClick={() => onOpenPolicy('faq')} className="hover:text-[#D66A8A] transition-colors">FAQ & Care Guides</button></li>
               <li><button onClick={() => onOpenPolicy('shipping')} className="hover:text-[#D66A8A] transition-colors">Shipping & Delivery Policy</button></li>
               <li><button onClick={() => onOpenPolicy('privacy')} className="hover:text-[#D66A8A] transition-colors">Privacy Policy</button></li>
-              <li><button onClick={() => onOpenPolicy('terms')} className="hover:text-[#D66A8A] transition-colors">Terms of Service</button></li>
               <li><button onClick={() => onOpenTab('contact')} className="hover:text-[#D66A8A] transition-colors">Contact Support</button></li>
+              <li>
+                <button onClick={onOpenAdmin} className="hover:text-[#D66A8A] font-bold text-[#D96B84] transition-colors">
+                  🛡️ Artisan Admin Portal
+                </button>
+              </li>
             </ul>
           </div>
 
