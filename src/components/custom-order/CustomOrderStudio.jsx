@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Upload, Sparkles, Heart, Calendar, DollarSign, Palette, CheckCircle2, Image as ImageIcon } from 'lucide-react';
 import confetti from 'canvas-confetti';
+import { submitCustomOrderRequest } from '../../services/db';
 
 export default function CustomOrderStudio() {
   const [description, setDescription] = useState('');
@@ -42,10 +43,21 @@ export default function CustomOrderStudio() {
     }
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     const ref = 'CUSTOM-' + Math.floor(100000 + Math.random() * 900000);
     setReferenceId(ref);
+
+    await submitCustomOrderRequest({
+      item_type: occasion,
+      yarn_color: selectedColors.join(', '),
+      custom_text: description,
+      reference_image_url: uploadedImage,
+      notes: `Budget: ₹${budget}, Expected Date: ${deliveryDate || 'Flexible'}`,
+      customer_email: 'custom-user@example.com',
+      status: 'Pending Quote'
+    });
+
     setIsSubmitted(true);
 
     try {

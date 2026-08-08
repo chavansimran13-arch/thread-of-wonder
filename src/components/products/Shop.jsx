@@ -1,19 +1,33 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { PRODUCTS } from '../../data/products';
 import { PRODUCT_CATEGORIES } from '../../data/categories';
 import ProductCard from './ProductCard';
 import { SlidersHorizontal, Search, Sparkles } from 'lucide-react';
+import { fetchProducts } from '../../services/db';
 
 export default function Shop({ initialCategory = 'all', onQuickView }) {
+  const [productsList, setProductsList] = useState(PRODUCTS);
   const [selectedCategory, setSelectedCategory] = useState(initialCategory);
   const [searchQuery, setSearchQuery] = useState('');
   const [sortBy, setSortBy] = useState('featured');
   const [maxPrice, setMaxPrice] = useState(3500);
 
+  useEffect(() => {
+    let isMounted = true;
+    fetchProducts().then((data) => {
+      if (isMounted && data && data.length > 0) {
+        setProductsList(data);
+      }
+    });
+    return () => {
+      isMounted = false;
+    };
+  }, []);
+
   // Filter logic
-  let filtered = PRODUCTS.filter((p) => {
+  let filtered = productsList.filter((p) => {
     const matchCategory = selectedCategory === 'all' || p.category === selectedCategory;
-    const matchSearch = p.name.toLowerCase().includes(searchQuery.toLowerCase()) || p.description.toLowerCase().includes(searchQuery.toLowerCase());
+    const matchSearch = p.name.toLowerCase().includes(searchQuery.toLowerCase()) || (p.description || '').toLowerCase().includes(searchQuery.toLowerCase());
     const matchPrice = p.price <= maxPrice;
     return matchCategory && matchSearch && matchPrice;
   });

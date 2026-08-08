@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { X, CreditCard, Truck, ShieldCheck, CheckCircle2, Heart, Sparkles, Printer } from 'lucide-react';
 import { useCart } from '../../context/CartContext';
 import { processRazorpayPayment } from '../../services/payment';
+import { createOrder } from '../../services/db';
 import confetti from 'canvas-confetti';
 
 export default function CheckoutModal({ isOpen, onClose, onOrderComplete }) {
@@ -27,6 +28,25 @@ export default function CheckoutModal({ isOpen, onClose, onOrderComplete }) {
     setCustomer({ ...customer, [e.target.name]: e.target.value });
   };
 
+  const saveOrderToDatabase = async (paymentId, method) => {
+    const orderPayload = {
+      customer_name: customer.name,
+      customer_email: customer.email,
+      customer_phone: customer.phone,
+      shipping_address: { address: customer.address, city: customer.city, pincode: customer.pincode },
+      items: cart.map((item) => ({
+        id: item.product.id,
+        name: item.product.name,
+        color: item.selectedColor,
+        price: item.product.price,
+        quantity: item.quantity
+      })),
+      total_amount: grandTotal,
+      status: 'Processing'
+    };
+    return await createOrder(orderPayload);
+  };
+
   const handlePaymentSubmit = async (e) => {
     e.preventDefault();
     setIsProcessing(true);
@@ -38,10 +58,11 @@ export default function CheckoutModal({ isOpen, onClose, onOrderComplete }) {
         orderId: generatedOrderId,
         amount: grandTotal,
         customer,
-        onSuccess: (paymentInfo) => {
+        onSuccess: async (paymentInfo) => {
+          const dbResult = await saveOrderToDatabase(paymentInfo.paymentId, 'Razorpay');
           setIsProcessing(false);
           setReceiptData({
-            orderId: generatedOrderId,
+            orderId: dbResult.trackingNumber || generatedOrderId,
             paymentId: paymentInfo.paymentId,
             method: 'Razorpay (Cards / UPI / NetBanking)',
             date: new Date().toLocaleString(),
@@ -60,21 +81,21 @@ export default function CheckoutModal({ isOpen, onClose, onOrderComplete }) {
       });
     } else {
       // Cash on Delivery
-      setTimeout(() => {
-        setIsProcessing(false);
-        setReceiptData({
-          orderId: generatedOrderId,
-          paymentId: 'COD-' + Math.random().toString(36).substring(2, 8).toUpperCase(),
-          method: 'Cash on Delivery',
-          date: new Date().toLocaleString(),
-          items: [...cart],
-          total: grandTotal,
-          customer
-        });
-        clearCart();
-        setStep(3);
-        try { confetti({ particleCount: 100, spread: 80, origin: { y: 0.5 } }); } catch {}
-      }, 1000);
+      const paymentId = 'COD-' + Math.random().toString(36).substring(2, 8).toUpperCase();
+      const dbResult = await saveOrderToDatabase(paymentId, 'Cash on Delivery');
+      setIsProcessing(false);
+      setReceiptData({
+        orderId: dbResult.trackingNumber || generatedOrderId,
+        paymentId: paymentId,
+        method: 'Cash on Delivery',
+        date: new Date().toLocaleString(),
+        items: [...cart],
+        total: grandTotal,
+        customer
+      });
+      clearCart();
+      setStep(3);
+      try { confetti({ particleCount: 100, spread: 80, origin: { y: 0.5 } }); } catch {}
     }
   };
 
