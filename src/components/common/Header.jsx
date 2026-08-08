@@ -140,17 +140,6 @@ export default function Header({ currentTab, setCurrentTab, onOpenSearch, onOpen
                       </button>
                     </div>
                   )}
-                      <button
-                        onClick={() => {
-                          signOut();
-                          setUserDropdownOpen(false);
-                        }}
-                        className="w-full text-left px-4 py-2 text-xs font-medium text-red-600 hover:bg-red-50 flex items-center gap-2"
-                      >
-                        <LogOut size={14} /> Sign Out
-                      </button>
-                    </div>
-                  )}
                 </div>
               ) : (
                 <button
