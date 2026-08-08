@@ -1,0 +1,152 @@
+import React, { useState } from 'react';
+import { AnimatePresence } from 'framer-motion';
+import { CartProvider } from './context/CartContext';
+import { WishlistProvider } from './context/WishlistContext';
+
+import AnimatedYarnLoader from './components/common/AnimatedYarnLoader';
+import AnnouncementBar from './components/common/AnnouncementBar';
+import Header from './components/common/Header';
+import Footer from './components/common/Footer';
+import SearchModal from './components/common/SearchModal';
+
+import HeroSection from './components/home/HeroSection';
+import CategoryGrid from './components/home/CategoryGrid';
+import ArtistStorySection from './components/home/ArtistStorySection';
+
+import Shop from './components/products/Shop';
+import ProductDetailModal from './components/products/ProductDetailModal';
+import CustomOrderStudio from './components/custom-order/CustomOrderStudio';
+import WallOfLoveGrid from './components/gallery/WallOfLoveGrid';
+import ContactPage from './components/pages/ContactPage';
+
+import CartDrawer from './components/shopping/CartDrawer';
+import CheckoutModal from './components/payment/CheckoutModal';
+import OrderTrackerModal from './components/tracking/OrderTrackerModal';
+import PolicyModal from './components/pages/PolicyModal';
+
+export default function App() {
+  const [isLoading, setIsLoading] = useState(true);
+  const [currentTab, setCurrentTab] = useState('home');
+  const [selectedShopCategory, setSelectedShopCategory] = useState('all');
+  
+  // Modals & Drawers
+  const [quickViewProduct, setQuickViewProduct] = useState(null);
+  const [isSearchOpen, setIsSearchOpen] = useState(false);
+  const [isTrackerOpen, setIsTrackerOpen] = useState(false);
+  const [isCheckoutOpen, setIsCheckoutOpen] = useState(false);
+  const [activePolicyType, setActivePolicyType] = useState(null);
+
+  const handleSelectCategory = (catId) => {
+    setSelectedShopCategory(catId);
+    setCurrentTab('shop');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  return (
+    <CartProvider>
+      <WishlistProvider>
+        <div className="min-h-screen bg-[#FFFDF9] text-[#3A2E2B] selection:bg-[#FEBBCC] selection:text-[#3A2E2B]">
+          
+          {/* 1. Animated Yarn Thread & Quotes Loader */}
+          <AnimatePresence>
+            {isLoading && <AnimatedYarnLoader onFinish={() => setIsLoading(false)} />}
+          </AnimatePresence>
+
+          {!isLoading && (
+            <div className="flex flex-col min-h-screen">
+              
+              {/* 2. Top Banner & Navigation Header */}
+              <AnnouncementBar />
+              <Header
+                currentTab={currentTab}
+                setCurrentTab={(tab) => {
+                  setCurrentTab(tab);
+                  window.scrollTo({ top: 0, behavior: 'smooth' });
+                }}
+                onOpenSearch={() => setIsSearchOpen(true)}
+                onOpenTracker={() => setIsTrackerOpen(true)}
+              />
+
+              {/* 3. Main Page Content View */}
+              <main className="flex-1">
+                {currentTab === 'home' && (
+                  <>
+                    <HeroSection
+                      onExploreShop={() => handleSelectCategory('all')}
+                      onRequestCustom={() => setCurrentTab('custom-orders')}
+                    />
+                    <CategoryGrid onSelectCategory={handleSelectCategory} />
+                    <ArtistStorySection onRequestCustom={() => setCurrentTab('custom-orders')} />
+                    <Shop
+                      initialCategory="all"
+                      onQuickView={(prod) => setQuickViewProduct(prod)}
+                    />
+                  </>
+                )}
+
+                {currentTab === 'shop' && (
+                  <Shop
+                    initialCategory={selectedShopCategory}
+                    onQuickView={(prod) => setQuickViewProduct(prod)}
+                  />
+                )}
+
+                {currentTab === 'custom-orders' && <CustomOrderStudio />}
+
+                {currentTab === 'gallery' && <WallOfLoveGrid />}
+
+                {currentTab === 'about' && (
+                  <div className="py-8">
+                    <ArtistStorySection onRequestCustom={() => setCurrentTab('custom-orders')} />
+                  </div>
+                )}
+
+                {currentTab === 'contact' && <ContactPage />}
+              </main>
+
+              {/* 4. Footer */}
+              <Footer
+                onOpenTab={(tab) => {
+                  setCurrentTab(tab);
+                  window.scrollTo({ top: 0, behavior: 'smooth' });
+                }}
+                onOpenPolicy={(policy) => setActivePolicyType(policy)}
+              />
+
+              {/* 5. Modals & Drawers */}
+              <CartDrawer onProceedCheckout={() => setIsCheckoutOpen(true)} />
+              
+              <ProductDetailModal
+                product={quickViewProduct}
+                onClose={() => setQuickViewProduct(null)}
+              />
+
+              <SearchModal
+                isOpen={isSearchOpen}
+                onClose={() => setIsSearchOpen(false)}
+                onSelectProduct={(prod) => setQuickViewProduct(prod)}
+              />
+
+              <CheckoutModal
+                isOpen={isCheckoutOpen}
+                onClose={() => setIsCheckoutOpen(false)}
+              />
+
+              <OrderTrackerModal
+                isOpen={isTrackerOpen}
+                onClose={() => setIsTrackerOpen(false)}
+              />
+
+              <PolicyModal
+                type={activePolicyType}
+                onClose={() => setActivePolicyType(null)}
+              />
+
+            </div>
+          )}
+
+        </div>
+      </WishlistProvider>
+    </CartProvider>
+  );
+}

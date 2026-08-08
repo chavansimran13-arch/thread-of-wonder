@@ -1,0 +1,161 @@
+import React, { useState } from 'react';
+import { Search, Heart, ShoppingBag, Menu, X, Sparkles, Truck, User } from 'lucide-react';
+import { useCart } from '../../context/CartContext';
+import { useWishlist } from '../../context/WishlistContext';
+
+export default function Header({ currentTab, setCurrentTab, onOpenSearch, onOpenTracker }) {
+  const { totalItemCount, setIsCartOpen } = useCart();
+  const { wishlist, setIsWishlistOpen } = useWishlist();
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+
+  const navLinks = [
+    { id: 'home', label: 'Home' },
+    { id: 'shop', label: 'Products' },
+    { id: 'custom-orders', label: 'Custom Orders', badge: 'Popular' },
+    { id: 'gallery', label: 'Wall of Love' },
+    { id: 'about', label: 'About Artist' },
+    { id: 'contact', label: 'Contact Us' }
+  ];
+
+  return (
+    <header className="sticky top-0 z-40 bg-[#FFFDF9]/90 backdrop-blur-md border-b border-[#FEBBCC]/30 shadow-xs transition-all duration-300">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="flex items-center justify-between h-20">
+          
+          {/* Mobile Menu Button */}
+          <div className="flex items-center lg:hidden">
+            <button
+              onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+              className="p-2 text-[#3A2E2B] hover:text-[#D66A8A] focus:outline-hidden"
+              aria-label="Toggle menu"
+            >
+              {mobileMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
+            </button>
+          </div>
+
+          {/* Logo & Brand Name */}
+          <div className="flex-1 lg:flex-none text-center lg:text-left cursor-pointer" onClick={() => setCurrentTab('home')}>
+            <div className="inline-flex items-center space-x-2">
+              <span className="text-2xl sm:text-3xl animate-spin-slow">🧶</span>
+              <div className="flex flex-col">
+                <span className="text-xl sm:text-2xl font-serif font-bold text-[#3A2E2B] tracking-tight">
+                  Threads Of Wonder
+                </span>
+                <span className="text-xs sm:text-sm font-script text-[#D66A8A] -mt-1 font-semibold">
+                  handmade with love ♡
+                </span>
+              </div>
+            </div>
+          </div>
+
+          {/* Desktop Navigation Links */}
+          <nav className="hidden lg:flex items-center space-x-8">
+            {navLinks.map((link) => (
+              <button
+                key={link.id}
+                onClick={() => setCurrentTab(link.id)}
+                className={`relative py-1 text-sm font-medium transition-colors duration-200 ${
+                  currentTab === link.id
+                    ? 'text-[#D66A8A] font-semibold'
+                    : 'text-[#5C4033] hover:text-[#D66A8A]'
+                }`}
+              >
+                {link.label}
+                {link.badge && (
+                  <span className="ml-1.5 px-1.5 py-0.5 text-[10px] font-bold bg-[#FEBBCC] text-[#3A2E2B] rounded-full">
+                    {link.badge}
+                  </span>
+                )}
+                {currentTab === link.id && (
+                  <span className="absolute bottom-0 left-0 w-full h-0.5 bg-[#D66A8A] rounded-full" />
+                )}
+              </button>
+            ))}
+          </nav>
+
+          {/* Action Icons */}
+          <div className="flex items-center space-x-3 sm:space-x-5">
+            {/* Live Search Button */}
+            <button
+              onClick={onOpenSearch}
+              className="p-2 text-[#5C4033] hover:text-[#D66A8A] transition-colors rounded-full hover:bg-[#FFEECC]/50"
+              title="Search products"
+            >
+              <Search className="w-5 h-5" />
+            </button>
+
+            {/* Order Tracker Trigger */}
+            <button
+              onClick={onOpenTracker}
+              className="hidden sm:flex items-center space-x-1.5 px-3 py-1.5 text-xs font-semibold bg-[#FFEECC] text-[#3A2E2B] rounded-full hover:bg-[#FFDDCC] transition-all border border-[#FEBBCC]/40"
+              title="Track Order"
+            >
+              <Truck className="w-3.5 h-3.5 text-[#D66A8A]" />
+              <span>Track Order</span>
+            </button>
+
+            {/* Wishlist Button */}
+            <button
+              onClick={() => setIsWishlistOpen(true)}
+              className="relative p-2 text-[#5C4033] hover:text-[#D66A8A] transition-colors rounded-full hover:bg-[#FFEECC]/50"
+              title="Wishlist"
+            >
+              <Heart className="w-5 h-5" />
+              {wishlist.length > 0 && (
+                <span className="absolute top-0 right-0 w-4 h-4 bg-[#D66A8A] text-white text-[10px] font-bold rounded-full flex items-center justify-center">
+                  {wishlist.length}
+                </span>
+              )}
+            </button>
+
+            {/* Cart Button */}
+            <button
+              onClick={() => setIsCartOpen(true)}
+              className="relative flex items-center space-x-2 px-3 py-2 bg-gradient-to-r from-[#FEBBCC] to-[#D66A8A] text-white rounded-full shadow-sm hover:shadow-md hover:scale-105 transition-all"
+            >
+              <ShoppingBag className="w-4 h-4" />
+              <span className="text-xs font-bold hidden sm:inline">Bag</span>
+              {totalItemCount > 0 && (
+                <span className="w-5 h-5 bg-[#3A2E2B] text-white text-[10px] font-bold rounded-full flex items-center justify-center">
+                  {totalItemCount}
+                </span>
+              )}
+            </button>
+          </div>
+        </div>
+      </div>
+
+      {/* Mobile Drawer Menu */}
+      {mobileMenuOpen && (
+        <div className="lg:hidden bg-[#FFFDF9] border-b border-[#FEBBCC]/40 px-4 pt-2 pb-6 space-y-3">
+          {navLinks.map((link) => (
+            <button
+              key={link.id}
+              onClick={() => {
+                setCurrentTab(link.id);
+                setMobileMenuOpen(false);
+              }}
+              className={`block w-full text-left py-2 px-3 rounded-xl text-base font-medium transition-colors ${
+                currentTab === link.id
+                  ? 'bg-[#FFEECC] text-[#D66A8A] font-semibold'
+                  : 'text-[#3A2E2B] hover:bg-[#F5EBE6]'
+              }`}
+            >
+              {link.label}
+            </button>
+          ))}
+          <button
+            onClick={() => {
+              onOpenTracker();
+              setMobileMenuOpen(false);
+            }}
+            className="flex items-center space-x-2 w-full text-left py-2.5 px-3 bg-[#FFEECC] text-[#3A2E2B] rounded-xl text-sm font-semibold mt-2"
+          >
+            <Truck className="w-4 h-4 text-[#D66A8A]" />
+            <span>Track Existing Order</span>
+          </button>
+        </div>
+      )}
+    </header>
+  );
+}

@@ -1,0 +1,112 @@
+import React, { useState } from 'react';
+import { PRODUCTS } from '../../data/products';
+import { PRODUCT_CATEGORIES } from '../../data/categories';
+import ProductCard from './ProductCard';
+import { SlidersHorizontal, Search, Sparkles } from 'lucide-react';
+
+export default function Shop({ initialCategory = 'all', onQuickView }) {
+  const [selectedCategory, setSelectedCategory] = useState(initialCategory);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [sortBy, setSortBy] = useState('featured');
+  const [maxPrice, setMaxPrice] = useState(3500);
+
+  // Filter logic
+  let filtered = PRODUCTS.filter((p) => {
+    const matchCategory = selectedCategory === 'all' || p.category === selectedCategory;
+    const matchSearch = p.name.toLowerCase().includes(searchQuery.toLowerCase()) || p.description.toLowerCase().includes(searchQuery.toLowerCase());
+    const matchPrice = p.price <= maxPrice;
+    return matchCategory && matchSearch && matchPrice;
+  });
+
+  // Sort logic
+  if (sortBy === 'price-low') {
+    filtered.sort((a, b) => a.price - b.price);
+  } else if (sortBy === 'price-high') {
+    filtered.sort((a, b) => b.price - a.price);
+  } else if (sortBy === 'rating') {
+    filtered.sort((a, b) => b.rating - a.rating);
+  }
+
+  return (
+    <div className="py-12 bg-yarn-knit min-h-screen">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
+        
+        {/* Header */}
+        <div className="text-center space-y-2">
+          <div className="inline-flex items-center space-x-2 bg-[#FFEECC] text-[#D66A8A] px-4 py-1 rounded-full text-xs font-bold uppercase tracking-wider">
+            <Sparkles className="w-4 h-4" />
+            <span>Handmade Boutique Collection</span>
+          </div>
+          <h1 className="text-3xl sm:text-4xl lg:text-5xl font-serif font-bold text-[#3A2E2B]">
+            Handstitched Treasures Store
+          </h1>
+        </div>
+
+        {/* Search & Filter Control Bar */}
+        <div className="p-4 sm:p-6 rounded-3xl bg-[#FFFDF9] border border-[#FEBBCC]/40 shadow-xs flex flex-col md:flex-row gap-4 items-center justify-between">
+          
+          {/* Category Tabs */}
+          <div className="flex space-x-2 overflow-x-auto w-full md:w-auto pb-2 md:pb-0 scrollbar-none">
+            {PRODUCT_CATEGORIES.map((cat) => (
+              <button
+                key={cat.id}
+                onClick={() => setSelectedCategory(cat.id)}
+                className={`px-4 py-2 rounded-full text-xs font-bold whitespace-nowrap transition-all ${
+                  selectedCategory === cat.id
+                    ? 'bg-[#D66A8A] text-white shadow-soft-pink'
+                    : 'bg-[#FFEECC]/40 text-[#3A2E2B] hover:bg-[#FFEECC]'
+                }`}
+              >
+                {cat.icon} {cat.name}
+              </button>
+            ))}
+          </div>
+
+          {/* Sort Dropdown */}
+          <div className="flex items-center space-x-3 w-full md:w-auto justify-between md:justify-end border-t md:border-t-0 pt-3 md:pt-0">
+            <div className="flex items-center space-x-2 text-xs font-bold text-[#7A6965]">
+              <SlidersHorizontal className="w-4 h-4 text-[#D66A8A]" />
+              <span>Sort:</span>
+            </div>
+            <select
+              value={sortBy}
+              onChange={(e) => setSortBy(e.target.value)}
+              className="px-3 py-1.5 bg-[#FFFDF9] border border-[#FEBBCC] rounded-xl text-xs font-semibold text-[#3A2E2B] focus:outline-hidden"
+            >
+              <option value="featured">Featured / Artisan Pick</option>
+              <option value="price-low">Price: Low to High</option>
+              <option value="price-high">Price: High to Low</option>
+              <option value="rating">Highest Customer Rating</option>
+            </select>
+          </div>
+
+        </div>
+
+        {/* Product Grid */}
+        {filtered.length === 0 ? (
+          <div className="p-12 text-center bg-[#FFFDF9] rounded-3xl border border-[#FEBBCC]/40 space-y-3">
+            <span className="text-4xl">🌷</span>
+            <h3 className="text-xl font-bold text-[#3A2E2B]">No items match your selected filter</h3>
+            <button
+              onClick={() => {
+                setSelectedCategory('all');
+                setSearchQuery('');
+                setMaxPrice(3500);
+              }}
+              className="px-6 py-2 bg-[#D66A8A] text-white text-xs font-bold rounded-full"
+            >
+              Reset Filters
+            </button>
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
+            {filtered.map((product) => (
+              <ProductCard key={product.id} product={product} onQuickView={onQuickView} />
+            ))}
+          </div>
+        )}
+
+      </div>
+    </div>
+  );
+}

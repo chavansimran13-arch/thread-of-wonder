@@ -1,0 +1,139 @@
+@import url('https://fonts.googleapis.com/css2?family=Caveat:wght@400..700&family=Outfit:wght@300;400;500;600;700&family=Playfair+Display:ital,wght@0,400..900;1,400..900&display=swap');
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    --color-cream-light: #FFFDF9;
+    --color-cream: #FFEECC;
+    --color-peach-light: #FFDDCC;
+    --color-pink-soft: #FFCCCC;
+    --color-pink-sweet: #FEBBCC;
+    --color-rose-dark: #D66A8A;
+    --color-rose-hover: #C25475;
+    --color-dusty-pink: #E8A5B8;
+    --color-soft-beige: #F5EBE6;
+    --color-yarn-brown: #5C4033;
+    --color-text-dark: #3A2E2B;
+    --color-text-muted: #7A6965;
+  }
+
+  body {
+    font-family: 'Outfit', sans-serif;
+    background-color: var(--color-cream-light);
+    color: var(--color-text-dark);
+    overflow-x: hidden;
+    margin: 0;
+    padding: 0;
+  }
+
+  h1, h2, h3, .font-serif-luxury {
+    font-family: 'Playfair Display', serif;
+  }
+
+  .font-script {
+    font-family: 'Caveat', cursive;
+  }
+}
+
+/* Custom Crochet Visual Enhancements */
+.bg-crochet-texture {
+  background-color: #FFFDF9;
+  background-image: 
+    radial-gradient(#FEBBCC 0.75px, transparent 0.75px), 
+    radial-gradient(#FFEECC 0.75px, #FFFDF9 0.75px);
+  background-size: 30px 30px;
+  background-position: 0 0, 15px 15px;
+}
+
+.bg-yarn-knit {
+  background: linear-gradient(135deg, #FFFDF9 0%, #FFEECC 50%, #FFDDCC 100%);
+}
+
+.bg-gradient-pink-glow {
+  background: linear-gradient(135deg, #FFEECC 0%, #FEBBCC 50%, #D66A8A 100%);
+}
+
+.glass-card {
+  background: rgba(255, 253, 249, 0.75);
+  backdrop-filter: blur(12px);
+  border: 1px solid rgba(254, 187, 204, 0.35);
+  box-shadow: 0 8px 32px 0 rgba(214, 106, 138, 0.08);
+}
+
+.shadow-soft-pink {
+  box-shadow: 0 10px 30px -5px rgba(214, 106, 138, 0.15);
+}
+
+.shadow-luxury-hover {
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.shadow-luxury-hover:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 20px 40px -10px rgba(214, 106, 138, 0.22);
+}
+
+/* Reference Image Torn Paper Effect */
+.torn-paper-edge {
+  clip-path: polygon(
+    0% 0%, 100% 0%, 100% 92%, 
+    95% 96%, 90% 91%, 85% 97%, 80% 92%, 75% 98%, 70% 93%, 65% 97%, 
+    60% 92%, 55% 98%, 50% 93%, 45% 97%, 40% 91%, 35% 96%, 30% 92%, 
+    25% 98%, 20% 93%, 15% 97%, 10% 92%, 5% 96%, 0% 91%
+  );
+}
+
+.torn-paper-frame {
+  position: relative;
+  background: #FFFDF9;
+  padding: 12px;
+  box-shadow: 0 12px 30px rgba(92, 64, 51, 0.12);
+  border-radius: 8px;
+}
+
+.torn-paper-frame::after {
+  content: '';
+  position: absolute;
+  inset: -6px;
+  border: 2px dashed #FEBBCC;
+  border-radius: 12px;
+  pointer-events: none;
+  opacity: 0.6;
+}
+
+/* Animations */
+@keyframes floatSlow {
+  0%, 100% { transform: translateY(0px) rotate(0deg); }
+  50% { transform: translateY(-12px) rotate(3deg); }
+}
+
+@keyframes pulseGlow {
+  0%, 100% { opacity: 0.6; transform: scale(1); }
+  50% { opacity: 0.9; transform: scale(1.05); }
+}
+
+.animate-float-slow {
+  animation: floatSlow 6s ease-in-out infinite;
+}
+
+.animate-pulse-glow {
+  animation: pulseGlow 4s ease-in-out infinite;
+}
+
+/* Scrollbar customization */
+::-webkit-scrollbar {
+  width: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: #FFEECC;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #FEBBCC;
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #D66A8A;
+}
