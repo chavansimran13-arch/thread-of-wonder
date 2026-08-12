@@ -1,15 +1,21 @@
 import { createClient } from '@supabase/supabase-js';
 
-const supabaseUrl = import.meta.env.VITE_SUPABASE_URL || 'https://placeholder.supabase.co';
-const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY || 'placeholder-key';
+const DEFAULT_URL = 'https://gkklxexmcixgixnxsbao.supabase.co';
+const DEFAULT_KEY = 'sb_publishable_VH3gE-S4s4xaeOkOoqlOog_stmQgBDu';
+
+const supabaseUrl = import.meta.env.VITE_SUPABASE_URL || DEFAULT_URL;
+const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY || DEFAULT_KEY;
 
 export const isSupabaseConfigured = () => {
-  return (
-    import.meta.env.VITE_SUPABASE_URL &&
-    import.meta.env.VITE_SUPABASE_URL !== 'https://your-supabase-project-id.supabase.co' &&
-    import.meta.env.VITE_SUPABASE_ANON_KEY &&
-    import.meta.env.VITE_SUPABASE_ANON_KEY !== 'your-supabase-anon-key-here'
+  return Boolean(
+    supabaseUrl &&
+    supabaseUrl !== 'https://placeholder.supabase.co' &&
+    supabaseUrl !== 'https://your-supabase-project-id.supabase.co' &&
+    supabaseAnonKey &&
+    supabaseAnonKey !== 'placeholder-key' &&
+    supabaseAnonKey !== 'your-supabase-anon-key-here'
   );
 };
 
 export const supabase = createClient(supabaseUrl, supabaseAnonKey);
+
