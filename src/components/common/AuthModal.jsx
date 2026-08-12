@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { X, Mail, Lock, User, Sparkles, LogIn, UserPlus, AlertCircle, CheckCircle2 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
@@ -14,6 +14,27 @@ export default function AuthModal({ isOpen, onClose }) {
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const { signIn, signUp, signInWithGoogle, isConfigured } = useAuth();
+
+  useEffect(() => {
+    if (isOpen) {
+      setEmail('');
+      setPassword('');
+      setFullName('');
+      setErrorMsg('');
+      setSuccessMsg('');
+      setIsSignUp(false);
+    }
+  }, [isOpen]);
+
+  const handleClose = () => {
+    setEmail('');
+    setPassword('');
+    setFullName('');
+    setErrorMsg('');
+    setSuccessMsg('');
+    setIsSignUp(false);
+    onClose();
+  };
 
   if (!isOpen) return null;
 
@@ -34,7 +55,7 @@ export default function AuthModal({ isOpen, onClose }) {
         await signIn({ email, password });
         setSuccessMsg('Welcome back to Thread of Wonder!');
         setTimeout(() => {
-          onClose();
+          handleClose();
         }, 1200);
       }
     } catch (err) {
@@ -66,7 +87,7 @@ export default function AuthModal({ isOpen, onClose }) {
           {/* Header Bar */}
           <div className="relative px-6 pt-8 pb-6 bg-gradient-to-b from-[#FFF5F7] to-[#FFFDF9]">
             <button
-              onClick={onClose}
+              onClick={handleClose}
               className="absolute top-4 right-4 p-2 text-[#8C7A75] hover:text-[#3A2E2B] transition-colors rounded-full hover:bg-black/5"
             >
               <X size={20} />
