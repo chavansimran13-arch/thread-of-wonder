@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { X, Package, Palette, Plus, RefreshCw, CheckCircle2, Clock, Truck, ShieldCheck, Tag, Eye, Lock, Upload, Image as ImageIcon, Trash2, Edit3, Camera } from 'lucide-react';
+import { X, Package, Palette, Plus, RefreshCw, CheckCircle2, Clock, Truck, ShieldCheck, Tag, Eye, Lock, Upload, Image as ImageIcon, Trash2, Edit3, Camera, Check } from 'lucide-react';
 import { supabase, isSupabaseConfigured } from '../../services/supabase';
 import { fetchProducts, saveProduct, updateProduct, deleteProduct } from '../../services/db';
 import { uploadProductImage } from '../../services/storage';
@@ -565,12 +565,13 @@ export default function AdminDashboardModal({ isOpen, onClose, initialProductToE
                                 <label className="block text-xs font-bold text-[#3A2E2B] flex items-center justify-between">
                                   <span>Categories (Select Multiple) *</span>
                                   <span className="text-[11px] text-[#D96B84] font-semibold bg-[#FFF5F7] px-2.5 py-0.5 rounded-full">
-                                    {(editingProd.categories || [editingProd.category]).length} Selected
+                                    {(editingProd?.categories || (editingProd?.category ? [editingProd.category] : ['flower-bouquets'])).length} Selected
                                   </span>
                                 </label>
                                 <div className="flex flex-wrap gap-1.5 p-2.5 bg-white border border-[#E8DCD5] rounded-2xl max-h-36 overflow-y-auto">
                                   {validCategories.map((cat) => {
-                                    const isSelected = (editingProd.categories || [editingProd.category]).includes(cat.id);
+                                    const selectedCats = editingProd?.categories || (editingProd?.category ? [editingProd.category] : []);
+                                    const isSelected = selectedCats.includes(cat.id);
                                     return (
                                       <button
                                         key={cat.id}
@@ -724,12 +725,13 @@ export default function AdminDashboardModal({ isOpen, onClose, initialProductToE
                           <label className="block text-xs font-bold text-[#3A2E2B] flex items-center justify-between">
                             <span>Assign Categories (Select Multiple) *</span>
                             <span className="text-[11px] text-[#D96B84] font-semibold bg-[#FFF5F7] px-2.5 py-0.5 rounded-full">
-                              {(newProd.categories || [newProd.category]).length} Selected
+                              {(newProd?.categories || (newProd?.category ? [newProd.category] : ['flower-bouquets'])).length} Selected
                             </span>
                           </label>
                           <div className="flex flex-wrap gap-1.5 p-2.5 bg-[#FFFDF9] border border-[#E8DCD5] rounded-2xl max-h-36 overflow-y-auto">
                             {validCategories.map((cat) => {
-                              const isSelected = (newProd.categories || [newProd.category]).includes(cat.id);
+                              const newSelectedCats = newProd?.categories || (newProd?.category ? [newProd.category] : []);
+                              const isSelected = newSelectedCats.includes(cat.id);
                               return (
                                 <button
                                   key={cat.id}
