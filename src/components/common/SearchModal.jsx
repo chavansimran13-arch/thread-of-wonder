@@ -19,11 +19,15 @@ export default function SearchModal({ isOpen, onClose, onSelectProduct }) {
 
   const filteredProducts = query.trim() === ''
     ? []
-    : productsList.filter((p) =>
-        (p.name || '').toLowerCase().includes(query.toLowerCase()) ||
-        (p.category || '').toLowerCase().includes(query.toLowerCase()) ||
-        (p.description || '').toLowerCase().includes(query.toLowerCase())
-      );
+    : productsList.filter((p) => {
+        const q = query.toLowerCase();
+        const cats = Array.isArray(p.categories) && p.categories.length > 0 ? p.categories : [p.category || ''];
+        return (
+          (p.name || '').toLowerCase().includes(q) ||
+          (p.description || '').toLowerCase().includes(q) ||
+          cats.some((c) => String(c).toLowerCase().includes(q))
+        );
+      });
 
 
   return (

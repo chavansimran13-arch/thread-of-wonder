@@ -20,6 +20,7 @@ export default function AdminDashboardModal({ isOpen, onClose, initialProductToE
   // New Product Form state
   const [newProd, setNewProd] = useState({
     name: '',
+    categories: ['flower-bouquets'],
     category: 'flower-bouquets',
     price: '',
     badge: 'Artisan Pick',
@@ -38,12 +39,54 @@ export default function AdminDashboardModal({ isOpen, onClose, initialProductToE
 
   const validCategories = PRODUCT_CATEGORIES.filter((c) => c.id !== 'all');
 
+  const toggleNewProdCategory = (catId) => {
+    const current = newProd.categories && newProd.categories.length > 0 ? newProd.categories : [newProd.category || 'flower-bouquets'];
+    let updated;
+    if (current.includes(catId)) {
+      if (current.length === 1) return; // Keep at least 1 category
+      updated = current.filter((c) => c !== catId);
+    } else {
+      updated = [...current, catId];
+    }
+    setNewProd({
+      ...newProd,
+      categories: updated,
+      category: updated[0] || catId
+    });
+  };
+
+  const toggleEditingProdCategory = (catId) => {
+    if (!editingProd) return;
+    const current = Array.isArray(editingProd.categories) && editingProd.categories.length > 0
+      ? editingProd.categories
+      : [editingProd.category || 'flower-bouquets'];
+    let updated;
+    if (current.includes(catId)) {
+      if (current.length === 1) return; // Keep at least 1 category
+      updated = current.filter((c) => c !== catId);
+    } else {
+      updated = [...current, catId];
+    }
+    setEditingProd({
+      ...editingProd,
+      categories: updated,
+      category: updated[0] || catId
+    });
+  };
+
   // Handle initial tab setup when modal opens or edit product is selected
   useEffect(() => {
     if (isOpen) {
       if (initialProductToEdit) {
         setActiveTab('products');
-        setEditingProd(initialProductToEdit);
+        const initCats = Array.isArray(initialProductToEdit.categories) && initialProductToEdit.categories.length > 0
+          ? initialProductToEdit.categories
+          : [initialProductToEdit.category || 'flower-bouquets'];
+        setEditingProd({
+          ...initialProductToEdit,
+          categories: initCats,
+          category: initCats[0]
+        });
         setEditPreview(initialProductToEdit.images?.[0] || '');
       } else {
         setActiveTab(initialTab || 'orders');
@@ -149,10 +192,13 @@ export default function AdminDashboardModal({ isOpen, onClose, initialProductToE
       finalImageUrl = 'https://images.unsplash.com/photo-1559454403-b8fb88521f11?w=800';
     }
 
+    const cats = newProd.categories && newProd.categories.length > 0 ? newProd.categories : [newProd.category || 'flower-bouquets'];
+
     const prodPayload = {
       id: `tow-p-${Date.now()}`,
       name: newProd.name,
-      category: newProd.category,
+      categories: cats,
+      category: cats[0],
       price: parseFloat(newProd.price),
       badge: newProd.badge || 'Artisan Pick',
       images: [finalImageUrl],
@@ -169,8 +215,8 @@ export default function AdminDashboardModal({ isOpen, onClose, initialProductToE
     } else {
       setProducts([saved, ...products]);
     }
-    setProdSuccess(`Added "${newProd.name}" under ${validCategories.find(c => c.id === newProd.category)?.name || newProd.category}!`);
-    setNewProd({ name: '', category: 'flower-bouquets', price: '', badge: 'Artisan Pick', image: '', description: '' });
+    setProdSuccess(`Added "${newProd.name}" under ${cats.map(id => validCategories.find(c => c.id === id)?.name || id).join(', ')}!`);
+    setNewProd({ name: '', categories: ['flower-bouquets'], category: 'flower-bouquets', price: '', badge: 'Artisan Pick', image: '', description: '' });
     setSelectedFile(null);
     setImagePreview('');
     setIsUploading(false);
@@ -197,9 +243,14 @@ export default function AdminDashboardModal({ isOpen, onClose, initialProductToE
       finalImageUrl = 'https://images.unsplash.com/photo-1559454403-b8fb88521f11?w=800';
     }
 
+    const editCats = Array.isArray(editingProd.categories) && editingProd.categories.length > 0
+      ? editingProd.categories
+      : [editingProd.category || 'flower-bouquets'];
+
     const updatedPayload = {
       name: editingProd.name,
-      category: editingProd.category,
+      categories: editCats,
+      category: editCats[0],
       price: parseFloat(editingProd.price),
       original_price: editingProd.originalPrice ? parseFloat(editingProd.originalPrice) : null,
       originalPrice: editingProd.originalPrice ? parseFloat(editingProd.originalPrice) : null,
@@ -501,20 +552,6 @@ export default function AdminDashboardModal({ isOpen, onClose, initialProductToE
 
                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                               <div>
-                                <label className="block text-xs font-semibold text-[#5A4B46] mb-1">Category Section *</label>
-                                <select
-                                  value={editingProd.category}
-                                  onChange={(e) => setEditingProd({ ...editingProd, category: e.target.value })}
-                                  className="w-full p-2.5 bg-white border border-[#E8DCD5] rounded-xl text-sm font-semibold text-[#3A2E2B] focus:border-[#D96B84] focus:outline-none"
-                                >
-                                  {validCategories.map((cat) => (
-                                    <option key={cat.id} value={cat.id}>
-                                      {cat.icon} {cat.name}
-                                    </option>
-                                  ))}
-                                </select>
-                              </div>
-                              <div>
                                 <label className="block text-xs font-semibold text-[#5A4B46] mb-1">Badge Tag</label>
                                 <input
                                   type="text"
@@ -522,6 +559,36 @@ export default function AdminDashboardModal({ isOpen, onClose, initialProductToE
                                   onChange={(e) => setEditingProd({ ...editingProd, badge: e.target.value })}
                                   className="w-full p-2.5 bg-white border border-[#E8DCD5] rounded-xl text-sm text-[#3A2E2B] focus:border-[#D96B84] focus:outline-none"
                                 />
+                              </div>
+
+                              <div className="space-y-1.5">
+                                <label className="block text-xs font-bold text-[#3A2E2B] flex items-center justify-between">
+                                  <span>Categories (Select Multiple) *</span>
+                                  <span className="text-[11px] text-[#D96B84] font-semibold bg-[#FFF5F7] px-2.5 py-0.5 rounded-full">
+                                    {(editingProd.categories || [editingProd.category]).length} Selected
+                                  </span>
+                                </label>
+                                <div className="flex flex-wrap gap-1.5 p-2.5 bg-white border border-[#E8DCD5] rounded-2xl max-h-36 overflow-y-auto">
+                                  {validCategories.map((cat) => {
+                                    const isSelected = (editingProd.categories || [editingProd.category]).includes(cat.id);
+                                    return (
+                                      <button
+                                        key={cat.id}
+                                        type="button"
+                                        onClick={() => toggleEditingProdCategory(cat.id)}
+                                        className={`px-2.5 py-1 rounded-full text-xs font-bold transition-all flex items-center gap-1 border cursor-pointer ${
+                                          isSelected
+                                            ? 'bg-[#D96B84] text-white border-[#D96B84] shadow-xs'
+                                            : 'bg-[#FFFDF9] text-[#5A4B46] border-[#E8DCD5] hover:bg-[#FFEECC]/50'
+                                        }`}
+                                      >
+                                        <span>{cat.icon}</span>
+                                        <span>{cat.name}</span>
+                                        {isSelected && <Check size={12} className="stroke-[3]" />}
+                                      </button>
+                                    );
+                                  })}
+                                </div>
                               </div>
                             </div>
 
@@ -643,21 +710,6 @@ export default function AdminDashboardModal({ isOpen, onClose, initialProductToE
 
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <div>
-                          <label className="block text-xs font-semibold text-[#5A4B46] mb-1">Product Section / Category *</label>
-                          <select
-                            value={newProd.category}
-                            onChange={(e) => setNewProd({ ...newProd, category: e.target.value })}
-                            className="w-full p-2.5 bg-[#FFFDF9] border border-[#E8DCD5] rounded-xl text-sm font-semibold text-[#3A2E2B] focus:border-[#D96B84] focus:outline-none"
-                          >
-                            {validCategories.map((cat) => (
-                              <option key={cat.id} value={cat.id}>
-                                {cat.icon} {cat.name}
-                              </option>
-                            ))}
-                          </select>
-                        </div>
-
-                        <div>
                           <label className="block text-xs font-semibold text-[#5A4B46] mb-1">Badge Tag</label>
                           <input
                             type="text"
@@ -666,6 +718,36 @@ export default function AdminDashboardModal({ isOpen, onClose, initialProductToE
                             onChange={(e) => setNewProd({ ...newProd, badge: e.target.value })}
                             className="w-full p-2.5 bg-[#FFFDF9] border border-[#E8DCD5] rounded-xl text-sm text-[#3A2E2B] focus:border-[#D96B84] focus:outline-none"
                           />
+                        </div>
+
+                        <div className="space-y-1.5">
+                          <label className="block text-xs font-bold text-[#3A2E2B] flex items-center justify-between">
+                            <span>Assign Categories (Select Multiple) *</span>
+                            <span className="text-[11px] text-[#D96B84] font-semibold bg-[#FFF5F7] px-2.5 py-0.5 rounded-full">
+                              {(newProd.categories || [newProd.category]).length} Selected
+                            </span>
+                          </label>
+                          <div className="flex flex-wrap gap-1.5 p-2.5 bg-[#FFFDF9] border border-[#E8DCD5] rounded-2xl max-h-36 overflow-y-auto">
+                            {validCategories.map((cat) => {
+                              const isSelected = (newProd.categories || [newProd.category]).includes(cat.id);
+                              return (
+                                <button
+                                  key={cat.id}
+                                  type="button"
+                                  onClick={() => toggleNewProdCategory(cat.id)}
+                                  className={`px-2.5 py-1 rounded-full text-xs font-bold transition-all flex items-center gap-1 border cursor-pointer ${
+                                    isSelected
+                                      ? 'bg-[#D96B84] text-white border-[#D96B84] shadow-xs'
+                                      : 'bg-white text-[#5A4B46] border-[#E8DCD5] hover:bg-[#FFEECC]/50'
+                                  }`}
+                                >
+                                  <span>{cat.icon}</span>
+                                  <span>{cat.name}</span>
+                                  {isSelected && <Check size={12} className="stroke-[3]" />}
+                                </button>
+                              );
+                            })}
+                          </div>
                         </div>
                       </div>
 
@@ -775,50 +857,62 @@ export default function AdminDashboardModal({ isOpen, onClose, initialProductToE
                             );
                           })
                           .map((prod) => {
-                          const catObj = PRODUCT_CATEGORIES.find((c) => c.id === prod.category);
-                          return (
-                            <div
-                              key={prod.id}
-                              className="p-4 bg-white border border-[#F3E8DE] rounded-2xl shadow-xs flex items-center gap-4 hover:border-[#FEBBCC] transition-all"
-                            >
-                              <img
-                                src={prod.images?.[0] || 'https://images.unsplash.com/photo-1559454403-b8fb88521f11?w=800'}
-                                alt={prod.name}
-                                className="w-16 h-16 object-cover rounded-xl shrink-0 border border-[#FEBBCC]/40"
-                              />
-                              <div className="flex-1 min-w-0">
-                                <h5 className="font-bold text-xs text-[#3A2E2B] truncate">{prod.name}</h5>
-                                <p className="text-[11px] text-[#8C7A75] flex items-center gap-1 font-medium mt-0.5">
-                                  <span>{catObj?.icon || '🧶'}</span>
-                                  <span>{catObj?.name || prod.category}</span>
-                                </p>
-                                <p className="text-xs font-bold text-[#D96B84] mt-1">₹{prod.price}</p>
-                              </div>
+                            const prodCats = Array.isArray(prod.categories) && prod.categories.length > 0
+                              ? prod.categories
+                              : [prod.category || 'flower-bouquets'];
+                            return (
+                              <div
+                                key={prod.id}
+                                className="p-4 bg-white border border-[#F3E8DE] rounded-2xl shadow-xs flex items-center gap-4 hover:border-[#FEBBCC] transition-all"
+                              >
+                                <img
+                                  src={prod.images?.[0] || 'https://images.unsplash.com/photo-1559454403-b8fb88521f11?w=800'}
+                                  alt={prod.name}
+                                  className="w-16 h-16 object-cover rounded-xl shrink-0 border border-[#FEBBCC]/40"
+                                />
+                                <div className="flex-1 min-w-0">
+                                  <h5 className="font-bold text-xs text-[#3A2E2B] truncate">{prod.name}</h5>
+                                  <div className="flex flex-wrap gap-1 mt-1">
+                                    {prodCats.map((cId) => {
+                                      const cObj = PRODUCT_CATEGORIES.find((c) => c.id === cId);
+                                      return (
+                                        <span key={cId} className="text-[10px] bg-[#FFEECC] text-[#3A2E2B] px-1.5 py-0.5 rounded-full font-bold">
+                                          {cObj?.icon || '🧶'} {cObj?.name || cId}
+                                        </span>
+                                      );
+                                    })}
+                                  </div>
+                                  <p className="text-xs font-bold text-[#D96B84] mt-1">₹{prod.price}</p>
+                                </div>
 
-                              <div className="flex flex-col gap-1">
-                                <button
-                                  type="button"
-                                  onClick={() => {
-                                    setEditingProd(prod);
-                                    setEditPreview(prod.images?.[0] || '');
-                                  }}
-                                  className="p-2 text-[#D96B84] hover:bg-[#FFF5F7] rounded-xl transition-colors text-xs flex items-center gap-1 font-semibold"
-                                  title="Edit Product or Replace Photo"
-                                >
-                                  <Edit3 size={15} />
-                                </button>
-                                <button
-                                  type="button"
-                                  onClick={() => handleDeleteProduct(prod.id, prod.name)}
-                                  className="p-2 text-red-500 hover:bg-red-50 rounded-xl transition-colors text-xs"
-                                  title="Delete Product"
-                                >
-                                  <Trash2 size={15} />
-                                </button>
+                                <div className="flex flex-col gap-1">
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      setEditingProd({
+                                        ...prod,
+                                        categories: prodCats,
+                                        category: prodCats[0]
+                                      });
+                                      setEditPreview(prod.images?.[0] || '');
+                                    }}
+                                    className="p-2 text-[#D96B84] hover:bg-[#FFF5F7] rounded-xl transition-colors text-xs flex items-center gap-1 font-semibold"
+                                    title="Edit Product or Replace Photo"
+                                  >
+                                    <Edit3 size={15} />
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => handleDeleteProduct(prod.id, prod.name)}
+                                    className="p-2 text-red-500 hover:bg-red-50 rounded-xl transition-colors text-xs"
+                                    title="Delete Product"
+                                  >
+                                    <Trash2 size={15} />
+                                  </button>
+                                </div>
                               </div>
-                            </div>
-                          );
-                        })}
+                            );
+                          })}
                       </div>
                     </div>
                   </div>
