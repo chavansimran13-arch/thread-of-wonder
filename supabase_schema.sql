@@ -78,6 +78,14 @@ ALTER TABLE public.reviews ENABLE ROW LEVEL SECURITY;
 CREATE POLICY "Public read reviews" ON public.reviews FOR SELECT USING (true);
 CREATE POLICY "Public insert reviews" ON public.reviews FOR INSERT WITH CHECK (true);
 
+-- 5. Create Storage Buckets and Public Policies (Run in SQL Editor if bucket upload returns 403)
+INSERT INTO storage.buckets (id, name, public) VALUES ('product-images', 'product-images', true) ON CONFLICT (id) DO NOTHING;
+INSERT INTO storage.buckets (id, name, public) VALUES ('custom-order-images', 'custom-order-images', true) ON CONFLICT (id) DO NOTHING;
+
+CREATE POLICY "Public Read Product Images" ON storage.objects FOR SELECT USING (bucket_id = 'product-images');
+CREATE POLICY "Public Upload Product Images" ON storage.objects FOR INSERT WITH CHECK (bucket_id = 'product-images');
+CREATE POLICY "Public Update Product Images" ON storage.objects FOR UPDATE USING (bucket_id = 'product-images');
+
 -- =======================================================
 -- SEED INITIAL PRODUCTS DATA
 -- =======================================================
