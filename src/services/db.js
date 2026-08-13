@@ -25,8 +25,9 @@ const setStoredLocalProducts = (prods) => {
 
 // 1. Fetch Products
 export const fetchProducts = async () => {
+  const localProds = getStoredLocalProducts();
   if (!isSupabaseConfigured()) {
-    return getStoredLocalProducts();
+    return localProds;
   }
   try {
     const { data, error } = await supabase
@@ -34,13 +35,24 @@ export const fetchProducts = async () => {
       .select('*')
       .order('created_at', { ascending: false });
 
-    if (error || !data || data.length === 0) {
-      return getStoredLocalProducts();
+    if (error || !data) {
+      return localProds;
     }
-    return data;
+
+    // Merge Supabase products with default PRODUCTS so all store products remain visible
+    const supabaseIds = new Set(data.map((p) => String(p.id)));
+    const merged = [...data];
+    
+    localProds.forEach((lp) => {
+      if (!supabaseIds.has(String(lp.id))) {
+        merged.push(lp);
+      }
+    });
+
+    return merged;
   } catch (err) {
     console.warn('Supabase fetch products error, using fallback data:', err);
-    return getStoredLocalProducts();
+    return localProds;
   }
 };
 

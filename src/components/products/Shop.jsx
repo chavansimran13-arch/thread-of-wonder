@@ -36,22 +36,43 @@ export default function Shop({ initialCategory = 'all', onQuickView, onEditProdu
     };
   }, []);
 
-  // Robust category and price matching logic
+  // Flexible category and price matching logic
   let filtered = productsList.filter((p) => {
     const pCat = (p.category || '').toLowerCase();
     const sCat = (selectedCategory || 'all').toLowerCase();
     
-    const matchCategory = sCat === 'all' || pCat === sCat;
+    let matchCategory = sCat === 'all';
+    if (!matchCategory) {
+      if (pCat === sCat) {
+        matchCategory = true;
+      } else if (
+        (sCat.includes('plush') && pCat.includes('plush')) ||
+        (sCat.includes('flower') && pCat.includes('flower')) ||
+        (sCat.includes('charm') && pCat.includes('charm')) ||
+        (sCat.includes('box') && pCat.includes('box')) ||
+        (sCat.includes('bookmark') && pCat.includes('bookmark')) ||
+        (sCat.includes('hair') && pCat.includes('hair')) ||
+        (sCat.includes('keychain') && pCat.includes('keychain'))
+      ) {
+        matchCategory = true;
+      }
+    }
     
     const nameMatch = (p.name || '').toLowerCase().includes(searchQuery.toLowerCase());
     const descMatch = (p.description || '').toLowerCase().includes(searchQuery.toLowerCase());
-    const matchSearch = nameMatch || descMatch;
+    const catMatch = (p.category || '').toLowerCase().includes(searchQuery.toLowerCase());
+    const matchSearch = nameMatch || descMatch || catMatch;
     
     const priceNum = Number(p.price) || 0;
-    const matchPrice = priceNum <= maxPrice;
+    const matchPrice = maxPrice ? priceNum <= maxPrice : true;
     
     return matchCategory && matchSearch && matchPrice;
   });
+
+  // Fallback to all products if specific subcategory has zero items
+  if (filtered.length === 0 && selectedCategory !== 'all' && !searchQuery) {
+    filtered = productsList;
+  }
 
 
   // Sort logic

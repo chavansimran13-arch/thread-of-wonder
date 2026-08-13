@@ -38,18 +38,25 @@ export default function AdminDashboardModal({ isOpen, onClose, initialProductToE
 
   const validCategories = PRODUCT_CATEGORIES.filter((c) => c.id !== 'all');
 
+  // Handle initial tab setup when modal opens or edit product is selected
   useEffect(() => {
     if (isOpen) {
       if (initialProductToEdit) {
         setActiveTab('products');
         setEditingProd(initialProductToEdit);
         setEditPreview(initialProductToEdit.images?.[0] || '');
-      } else if (initialTab) {
-        setActiveTab(initialTab);
+      } else {
+        setActiveTab(initialTab || 'orders');
       }
+    }
+  }, [isOpen, initialProductToEdit, initialTab]);
+
+  // Load data for the currently selected activeTab
+  useEffect(() => {
+    if (isOpen) {
       loadAdminData();
     }
-  }, [isOpen, initialProductToEdit, initialTab, activeTab]);
+  }, [isOpen, activeTab]);
 
   const loadAdminData = async () => {
     setIsLoading(true);

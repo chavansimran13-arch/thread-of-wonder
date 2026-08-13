@@ -42,14 +42,15 @@ export default function ProductCard({ product, onQuickView, onEditProduct }) {
         </div>
 
         {/* Admin Action & Wishlist Button */}
-        <div className="absolute top-3 right-3 flex items-center gap-1.5 z-10">
+        <div className="absolute top-3 right-3 flex items-center gap-1.5 z-20">
           {isAdmin && onEditProduct && (
             <button
               onClick={(e) => {
                 e.stopPropagation();
+                e.preventDefault();
                 onEditProduct(product);
               }}
-              className="p-2.5 rounded-full bg-[#D66A8A] text-white shadow-md hover:bg-[#C25870] transition-all"
+              className="p-2.5 rounded-full bg-[#D66A8A] text-white shadow-md hover:bg-[#C25870] transition-all cursor-pointer z-30"
               title="Edit Product Details"
             >
               <Edit3 className="w-4 h-4" />
@@ -59,9 +60,10 @@ export default function ProductCard({ product, onQuickView, onEditProduct }) {
           <button
             onClick={(e) => {
               e.stopPropagation();
+              e.preventDefault();
               toggleWishlist(product);
             }}
-            className={`p-2.5 rounded-full backdrop-blur-md transition-all ${
+            className={`p-2.5 rounded-full backdrop-blur-md transition-all z-30 ${
               isLiked
                 ? 'bg-[#D66A8A] text-white'
                 : 'bg-white/80 text-[#5C4033] hover:bg-white hover:text-[#D66A8A]'
@@ -73,10 +75,13 @@ export default function ProductCard({ product, onQuickView, onEditProduct }) {
         </div>
 
         {/* Hover Quick View Overlay Button */}
-        <div className="absolute inset-0 bg-black/10 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center p-4">
+        <div className="absolute inset-0 bg-black/10 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center p-4 pointer-events-none z-10">
           <button
-            onClick={() => onQuickView(product)}
-            className="px-4 py-2.5 bg-[#FFFDF9] text-[#3A2E2B] font-semibold text-xs rounded-full shadow-lg hover:bg-[#FFEECC] transition-all flex items-center space-x-1.5 transform translate-y-2 group-hover:translate-y-0 transition-transform"
+            onClick={(e) => {
+              e.stopPropagation();
+              onQuickView(product);
+            }}
+            className="px-4 py-2.5 bg-[#FFFDF9] text-[#3A2E2B] font-semibold text-xs rounded-full shadow-lg hover:bg-[#FFEECC] transition-all flex items-center space-x-1.5 transform translate-y-2 group-hover:translate-y-0 transition-transform pointer-events-auto cursor-pointer"
           >
             <Eye className="w-4 h-4 text-[#D66A8A]" />
             <span>Quick View</span>
