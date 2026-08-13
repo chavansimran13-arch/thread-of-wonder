@@ -5,32 +5,54 @@ import ProductCard from './ProductCard';
 import { SlidersHorizontal, Search, Sparkles } from 'lucide-react';
 import { fetchProducts } from '../../services/db';
 
-export default function Shop({ initialCategory = 'all', onQuickView }) {
+export default function Shop({ initialCategory = 'all', onQuickView, onEditProduct }) {
   const [productsList, setProductsList] = useState(PRODUCTS);
   const [selectedCategory, setSelectedCategory] = useState(initialCategory);
   const [searchQuery, setSearchQuery] = useState('');
   const [sortBy, setSortBy] = useState('featured');
-  const [maxPrice, setMaxPrice] = useState(3500);
+  const [maxPrice, setMaxPrice] = useState(15000);
+
+  // Sync initialCategory prop whenever navigation switches category (e.g. from Home category grid)
+  useEffect(() => {
+    setSelectedCategory(initialCategory || 'all');
+  }, [initialCategory]);
 
   useEffect(() => {
     let isMounted = true;
-    fetchProducts().then((data) => {
-      if (isMounted && data && data.length > 0) {
-        setProductsList(data);
-      }
-    });
+    const loadData = () => {
+      fetchProducts().then((data) => {
+        if (isMounted && data && data.length > 0) {
+          setProductsList(data);
+        }
+      });
+    };
+
+    loadData();
+
+    window.addEventListener('productsUpdated', loadData);
     return () => {
       isMounted = false;
+      window.removeEventListener('productsUpdated', loadData);
     };
   }, []);
 
-  // Filter logic
+  // Robust category and price matching logic
   let filtered = productsList.filter((p) => {
-    const matchCategory = selectedCategory === 'all' || p.category === selectedCategory;
-    const matchSearch = p.name.toLowerCase().includes(searchQuery.toLowerCase()) || (p.description || '').toLowerCase().includes(searchQuery.toLowerCase());
-    const matchPrice = p.price <= maxPrice;
+    const pCat = (p.category || '').toLowerCase();
+    const sCat = (selectedCategory || 'all').toLowerCase();
+    
+    const matchCategory = sCat === 'all' || pCat === sCat;
+    
+    const nameMatch = (p.name || '').toLowerCase().includes(searchQuery.toLowerCase());
+    const descMatch = (p.description || '').toLowerCase().includes(searchQuery.toLowerCase());
+    const matchSearch = nameMatch || descMatch;
+    
+    const priceNum = Number(p.price) || 0;
+    const matchPrice = priceNum <= maxPrice;
+    
     return matchCategory && matchSearch && matchPrice;
   });
+
 
   // Sort logic
   if (sortBy === 'price-low') {
@@ -115,7 +137,12 @@ export default function Shop({ initialCategory = 'all', onQuickView }) {
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
             {filtered.map((product) => (
-              <ProductCard key={product.id} product={product} onQuickView={onQuickView} />
+              <ProductCard
+                key={product.id}
+                product={product}
+                onQuickView={onQuickView}
+                onEditProduct={onEditProduct}
+              />
             ))}
           </div>
         )}

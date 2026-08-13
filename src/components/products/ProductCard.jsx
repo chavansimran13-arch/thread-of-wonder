@@ -1,11 +1,13 @@
 import React from 'react';
-import { Star, Heart, Eye, ShoppingBag, Check } from 'lucide-react';
+import { Star, Heart, Eye, ShoppingBag, Edit3 } from 'lucide-react';
 import { useCart } from '../../context/CartContext';
 import { useWishlist } from '../../context/WishlistContext';
+import { useAuth } from '../../context/AuthContext';
 
-export default function ProductCard({ product, onQuickView }) {
+export default function ProductCard({ product, onQuickView, onEditProduct }) {
   const { addToCart } = useCart();
   const { wishlist, toggleWishlist } = useWishlist();
+  const { isAdmin } = useAuth();
 
   const isLiked = wishlist.some((item) => item.id === product.id);
 
@@ -39,21 +41,36 @@ export default function ProductCard({ product, onQuickView }) {
           )}
         </div>
 
-        {/* Wishlist Button */}
-        <button
-          onClick={(e) => {
-            e.stopPropagation();
-            toggleWishlist(product);
-          }}
-          className={`absolute top-3 right-3 p-2.5 rounded-full backdrop-blur-md transition-all z-10 ${
-            isLiked
-              ? 'bg-[#D66A8A] text-white'
-              : 'bg-white/80 text-[#5C4033] hover:bg-white hover:text-[#D66A8A]'
-          }`}
-          title={isLiked ? 'Remove from Wishlist' : 'Add to Wishlist'}
-        >
-          <Heart className={`w-4 h-4 ${isLiked ? 'fill-current' : ''}`} />
-        </button>
+        {/* Admin Action & Wishlist Button */}
+        <div className="absolute top-3 right-3 flex items-center gap-1.5 z-10">
+          {isAdmin && onEditProduct && (
+            <button
+              onClick={(e) => {
+                e.stopPropagation();
+                onEditProduct(product);
+              }}
+              className="p-2.5 rounded-full bg-[#D66A8A] text-white shadow-md hover:bg-[#C25870] transition-all"
+              title="Edit Product Details"
+            >
+              <Edit3 className="w-4 h-4" />
+            </button>
+          )}
+
+          <button
+            onClick={(e) => {
+              e.stopPropagation();
+              toggleWishlist(product);
+            }}
+            className={`p-2.5 rounded-full backdrop-blur-md transition-all ${
+              isLiked
+                ? 'bg-[#D66A8A] text-white'
+                : 'bg-white/80 text-[#5C4033] hover:bg-white hover:text-[#D66A8A]'
+            }`}
+            title={isLiked ? 'Remove from Wishlist' : 'Add to Wishlist'}
+          >
+            <Heart className={`w-4 h-4 ${isLiked ? 'fill-current' : ''}`} />
+          </button>
+        </div>
 
         {/* Hover Quick View Overlay Button */}
         <div className="absolute inset-0 bg-black/10 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center p-4">

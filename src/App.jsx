@@ -44,10 +44,17 @@ export default function App() {
   const [isProfileOpen, setIsProfileOpen] = useState(false);
   const [activePolicyType, setActivePolicyType] = useState(null);
 
+  const [adminProductToEdit, setAdminProductToEdit] = useState(null);
+
   const handleSelectCategory = (catId) => {
     setSelectedShopCategory(catId);
     setCurrentTab('shop');
     window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleEditProductFromStore = (product) => {
+    setAdminProductToEdit(product);
+    setIsAdminOpen(true);
   };
 
   return (
@@ -75,7 +82,10 @@ export default function App() {
                   onOpenSearch={() => setIsSearchOpen(true)}
                   onOpenTracker={() => setIsTrackerOpen(true)}
                   onOpenAuth={() => setIsAuthOpen(true)}
-                  onOpenAdmin={() => setIsAdminOpen(true)}
+                  onOpenAdmin={() => {
+                    setAdminProductToEdit(null);
+                    setIsAdminOpen(true);
+                  }}
                   onOpenProfile={() => setIsProfileOpen(true)}
                 />
 
@@ -92,6 +102,7 @@ export default function App() {
                     <Shop
                       initialCategory="all"
                       onQuickView={(prod) => setQuickViewProduct(prod)}
+                      onEditProduct={handleEditProductFromStore}
                     />
                   </>
                 )}
@@ -100,6 +111,7 @@ export default function App() {
                   <Shop
                     initialCategory={selectedShopCategory}
                     onQuickView={(prod) => setQuickViewProduct(prod)}
+                    onEditProduct={handleEditProductFromStore}
                   />
                 )}
 
@@ -123,7 +135,10 @@ export default function App() {
                   window.scrollTo({ top: 0, behavior: 'smooth' });
                 }}
                 onOpenPolicy={(policy) => setActivePolicyType(policy)}
-                onOpenAdmin={() => setIsAdminOpen(true)}
+                onOpenAdmin={() => {
+                  setAdminProductToEdit(null);
+                  setIsAdminOpen(true);
+                }}
               />
 
               {/* 5. Modals & Drawers */}
@@ -133,6 +148,7 @@ export default function App() {
               <ProductDetailModal
                 product={quickViewProduct}
                 onClose={() => setQuickViewProduct(null)}
+                onEditProduct={handleEditProductFromStore}
               />
 
               <SearchModal
@@ -163,7 +179,12 @@ export default function App() {
 
               <AdminDashboardModal
                 isOpen={isAdminOpen}
-                onClose={() => setIsAdminOpen(false)}
+                onClose={() => {
+                  setIsAdminOpen(false);
+                  setAdminProductToEdit(null);
+                }}
+                initialProductToEdit={adminProductToEdit}
+                initialTab={adminProductToEdit ? 'products' : 'orders'}
               />
 
               <UserProfileModal

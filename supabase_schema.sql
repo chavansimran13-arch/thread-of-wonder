@@ -21,6 +21,9 @@ CREATE TABLE IF NOT EXISTS public.products (
 
 ALTER TABLE public.products ENABLE ROW LEVEL SECURITY;
 CREATE POLICY "Public read products" ON public.products FOR SELECT USING (true);
+CREATE POLICY "Allow public insert products" ON public.products FOR INSERT WITH CHECK (true);
+CREATE POLICY "Allow public update products" ON public.products FOR UPDATE USING (true);
+CREATE POLICY "Allow public delete products" ON public.products FOR DELETE USING (true);
 
 -- 2. Create Orders Table
 CREATE TABLE IF NOT EXISTS public.orders (

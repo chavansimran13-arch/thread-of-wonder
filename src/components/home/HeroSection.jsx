@@ -1,8 +1,35 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
 import { Sparkles, ArrowRight, Heart, Star } from 'lucide-react';
+import { fetchProducts } from '../../services/db';
 
 export default function HeroSection({ onExploreShop, onRequestCustom }) {
+  const [featuredItem, setFeaturedItem] = useState(null);
+
+  useEffect(() => {
+    let isMounted = true;
+    const loadHeroProduct = () => {
+      fetchProducts().then((data) => {
+        if (isMounted && data && data.length > 0) {
+          // Use first product or artisan pick as featured item
+          const best = data.find((p) => p.isBestSeller || p.badge === 'Artisan Choice') || data[0];
+          setFeaturedItem(best);
+        }
+      });
+    };
+
+    loadHeroProduct();
+
+    window.addEventListener('productsUpdated', loadHeroProduct);
+    return () => {
+      isMounted = false;
+      window.removeEventListener('productsUpdated', loadHeroProduct);
+    };
+  }, []);
+
+  const heroImage = featuredItem?.images?.[0] || 'https://images.unsplash.com/photo-1563245372-f21724e3856d?auto=format&fit=crop&w=900&q=80';
+  const heroTitle = featuredItem?.name || 'Signature Bouquet';
+
   return (
     <section className="relative overflow-hidden pt-8 pb-16 lg:pt-16 lg:pb-24 bg-yarn-knit">
       {/* Background Floating Pastel Blobs */}
@@ -89,7 +116,7 @@ export default function HeroSection({ onExploreShop, onRequestCustom }) {
             </motion.div>
           </div>
 
-          {/* Right Column: Hero Visual Frame (Directly inspired by uploaded torn-paper image aesthetic) */}
+          {/* Right Column: Dynamic Hero Visual Frame */}
           <div className="lg:col-span-5 relative flex justify-center">
             
             {/* Main Torn Paper Image Container */}
@@ -102,17 +129,19 @@ export default function HeroSection({ onExploreShop, onRequestCustom }) {
               <div className="torn-paper-frame bg-[#FFFDF9] p-3 rounded-2xl shadow-xl transform rotate-1 hover:rotate-0 transition-transform duration-500">
                 <div className="relative overflow-hidden rounded-xl aspect-4/5">
                   <img
-                    src="https://images.unsplash.com/photo-1563245372-f21724e3856d?auto=format&fit=crop&w=900&q=80"
-                    alt="Handcrafted crochet flowers"
+                    src={heroImage}
+                    alt={heroTitle}
                     className="w-full h-full object-cover"
                   />
                   <div className="absolute inset-0 bg-gradient-to-t from-[#3A2E2B]/40 via-transparent to-transparent" />
                 </div>
 
-                {/* Reference Image Signature Note Overlay */}
+                {/* Dynamic Signature Note Overlay */}
                 <div className="absolute bottom-6 left-6 right-6 bg-[#FFFDF9]/95 backdrop-blur-md p-4 rounded-xl shadow-md border border-[#FEBBCC]/50 flex items-center justify-between">
                   <div>
-                    <span className="text-xs font-bold text-[#7A6965] uppercase tracking-wider block">Signature Bouquet</span>
+                    <span className="text-xs font-bold text-[#7A6965] uppercase tracking-wider block truncate max-w-[200px]">
+                      {heroTitle}
+                    </span>
                     <span className="text-xl font-script text-[#D66A8A] font-bold">handmade with love ♡</span>
                   </div>
                   <div className="w-10 h-10 rounded-full bg-[#FFEECC] flex items-center justify-center text-xl shadow-xs">
@@ -120,6 +149,7 @@ export default function HeroSection({ onExploreShop, onRequestCustom }) {
                   </div>
                 </div>
               </div>
+
 
               {/* Floating Decorative Micro Badges */}
               <motion.div

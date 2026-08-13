@@ -1,19 +1,30 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { X, Search, Sparkles, ArrowRight } from 'lucide-react';
 import { PRODUCTS } from '../../data/products';
+import { fetchProducts } from '../../services/db';
 
 export default function SearchModal({ isOpen, onClose, onSelectProduct }) {
   const [query, setQuery] = useState('');
+  const [productsList, setProductsList] = useState(PRODUCTS);
+
+  useEffect(() => {
+    if (isOpen) {
+      fetchProducts().then((data) => {
+        if (data && data.length > 0) setProductsList(data);
+      });
+    }
+  }, [isOpen]);
 
   if (!isOpen) return null;
 
   const filteredProducts = query.trim() === ''
     ? []
-    : PRODUCTS.filter((p) =>
-        p.name.toLowerCase().includes(query.toLowerCase()) ||
-        p.category.toLowerCase().includes(query.toLowerCase()) ||
-        p.description.toLowerCase().includes(query.toLowerCase())
+    : productsList.filter((p) =>
+        (p.name || '').toLowerCase().includes(query.toLowerCase()) ||
+        (p.category || '').toLowerCase().includes(query.toLowerCase()) ||
+        (p.description || '').toLowerCase().includes(query.toLowerCase())
       );
+
 
   return (
     <div className="fixed inset-0 z-50 flex items-start justify-center pt-16 bg-black/50 backdrop-blur-xs p-4">

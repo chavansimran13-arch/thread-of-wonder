@@ -1,8 +1,32 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
 import { Heart, Sparkles, Ribbon, CheckCircle2 } from 'lucide-react';
+import { fetchProducts } from '../../services/db';
 
 export default function ArtistStorySection({ onRequestCustom }) {
+  const [artisanImage, setArtisanImage] = useState('https://images.unsplash.com/photo-1584992236310-6edddc08acff?auto=format&fit=crop&w=900&q=80');
+
+  useEffect(() => {
+    let isMounted = true;
+    const loadStoryPhoto = () => {
+      fetchProducts().then((data) => {
+        if (isMounted && data && data.length > 1) {
+          // Use second item or plushie/custom item as artisan feature photo if available
+          const pic = data[1]?.images?.[0] || data[0]?.images?.[0];
+          if (pic) setArtisanImage(pic);
+        }
+      });
+    };
+
+    loadStoryPhoto();
+
+    window.addEventListener('productsUpdated', loadStoryPhoto);
+    return () => {
+      isMounted = false;
+      window.removeEventListener('productsUpdated', loadStoryPhoto);
+    };
+  }, []);
+
   return (
     <section className="py-16 lg:py-24 bg-[#FFFDF9] relative overflow-hidden border-y border-[#FEBBCC]/30">
       
@@ -25,12 +49,13 @@ export default function ArtistStorySection({ onRequestCustom }) {
               <div className="relative rounded-3xl p-4 bg-[#FFEECC] shadow-xl border-4 border-white transform -rotate-2 hover:rotate-0 transition-transform duration-500">
                 <div className="relative overflow-hidden rounded-2xl aspect-3/4">
                   <img
-                    src="https://images.unsplash.com/photo-1584992236310-6edddc08acff?auto=format&fit=crop&w=900&q=80"
-                    alt="Artist holding handcrafted crochet creations"
+                    src={artisanImage}
+                    alt="Handcrafted crochet studio creation"
                     className="w-full h-full object-cover"
                   />
                   <div className="absolute inset-0 bg-gradient-to-t from-[#3A2E2B]/50 via-transparent to-transparent" />
                 </div>
+
 
                 {/* Handwritten Tag directly echoing reference image */}
                 <div className="absolute top-8 left-8 bg-[#FFFDF9]/90 backdrop-blur-md px-4 py-2 rounded-xl shadow-md border border-[#FEBBCC]/50">

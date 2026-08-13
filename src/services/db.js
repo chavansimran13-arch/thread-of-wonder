@@ -2,10 +2,31 @@ import { supabase, isSupabaseConfigured } from './supabase';
 import { PRODUCTS } from '../data/products';
 import { GALLERY_ITEMS } from '../data/gallery';
 
+// Helper for local storage products state
+const getStoredLocalProducts = () => {
+  try {
+    const stored = localStorage.getItem('tow_custom_products');
+    if (stored) {
+      return JSON.parse(stored);
+    }
+  } catch (err) {
+    console.warn('Error loading stored products:', err);
+  }
+  return PRODUCTS;
+};
+
+const setStoredLocalProducts = (prods) => {
+  try {
+    localStorage.setItem('tow_custom_products', JSON.stringify(prods));
+  } catch (err) {
+    console.warn('Error saving local products:', err);
+  }
+};
+
 // 1. Fetch Products
 export const fetchProducts = async () => {
   if (!isSupabaseConfigured()) {
-    return PRODUCTS;
+    return getStoredLocalProducts();
   }
   try {
     const { data, error } = await supabase
@@ -14,14 +35,97 @@ export const fetchProducts = async () => {
       .order('created_at', { ascending: false });
 
     if (error || !data || data.length === 0) {
-      return PRODUCTS;
+      return getStoredLocalProducts();
     }
     return data;
   } catch (err) {
     console.warn('Supabase fetch products error, using fallback data:', err);
-    return PRODUCTS;
+    return getStoredLocalProducts();
   }
 };
+
+// Save a new product (Supabase & localStorage)
+export const saveProduct = async (prodPayload) => {
+  let created = { ...prodPayload, id: prodPayload.id || `tow-custom-${Date.now()}` };
+
+  if (isSupabaseConfigured()) {
+    try {
+      const { data, error } = await supabase.from('products').insert([prodPayload]).select().single();
+      if (!error && data) {
+        created = data;
+      }
+    } catch (err) {
+      console.warn('Supabase save product error:', err);
+    }
+  }
+
+  // Update local storage copy
+  const currentProds = getStoredLocalProducts();
+  const exists = currentProds.some(p => String(p.id) === String(created.id));
+  const updated = exists
+    ? currentProds.map(p => String(p.id) === String(created.id) ? created : p)
+    : [created, ...currentProds];
+  setStoredLocalProducts(updated);
+
+  if (isSupabaseConfigured()) {
+    return await fetchProducts();
+  }
+  return updated;
+};
+
+// Update an existing product
+export const updateProduct = async (prodId, updatedPayload) => {
+  if (isSupabaseConfigured()) {
+    try {
+      const { error } = await supabase.from('products').update(updatedPayload).eq('id', prodId);
+      if (error) {
+        console.warn('Supabase update product error response:', error);
+      }
+    } catch (err) {
+      console.warn('Supabase update product exception:', err);
+    }
+  }
+
+  const currentProds = getStoredLocalProducts();
+  const exists = currentProds.some((p) => String(p.id) === String(prodId));
+  let updated;
+  if (exists) {
+    updated = currentProds.map((p) => (String(p.id) === String(prodId) ? { ...p, ...updatedPayload } : p));
+  } else {
+    updated = [{ id: prodId, ...updatedPayload }, ...currentProds];
+  }
+  setStoredLocalProducts(updated);
+
+  if (isSupabaseConfigured()) {
+    return await fetchProducts();
+  }
+  return updated;
+};
+
+// Delete a product
+export const deleteProduct = async (prodId) => {
+  if (isSupabaseConfigured()) {
+    try {
+      const { error } = await supabase.from('products').delete().eq('id', prodId);
+      if (error) {
+        console.warn('Supabase delete product error response:', error);
+      }
+    } catch (err) {
+      console.warn('Supabase delete product exception:', err);
+    }
+  }
+
+  const currentProds = getStoredLocalProducts();
+  const updated = currentProds.filter((p) => String(p.id) !== String(prodId));
+  setStoredLocalProducts(updated);
+
+  if (isSupabaseConfigured()) {
+    return await fetchProducts();
+  }
+  return updated;
+};
+
+
 
 // 2. Search Live Order Status by Tracking Number or Email
 export const searchOrderTracking = async (query) => {

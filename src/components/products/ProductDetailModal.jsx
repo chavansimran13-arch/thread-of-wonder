@@ -1,11 +1,13 @@
 import React, { useState } from 'react';
-import { X, Star, Heart, ShoppingBag, ShieldCheck, Sparkles, Check, ChevronRight } from 'lucide-react';
+import { X, Star, Heart, ShoppingBag, ShieldCheck, Sparkles, Check, ChevronRight, Edit3 } from 'lucide-react';
 import { useCart } from '../../context/CartContext';
 import { useWishlist } from '../../context/WishlistContext';
+import { useAuth } from '../../context/AuthContext';
 
-export default function ProductDetailModal({ product, onClose }) {
+export default function ProductDetailModal({ product, onClose, onEditProduct }) {
   const { addToCart } = useCart();
   const { wishlist, toggleWishlist } = useWishlist();
+  const { isAdmin } = useAuth();
 
   const [activeImageIndex, setActiveImageIndex] = useState(0);
   const [selectedColor, setSelectedColor] = useState(
@@ -169,6 +171,20 @@ export default function ProductDetailModal({ product, onClose }) {
 
           {/* Action Buttons */}
           <div className="space-y-3 pt-4 border-t border-[#FEBBCC]/30">
+            {isAdmin && onEditProduct && (
+              <button
+                type="button"
+                onClick={() => {
+                  onClose();
+                  onEditProduct(product);
+                }}
+                className="w-full py-2.5 bg-[#FFF5F7] hover:bg-[#FFEAEF] text-[#D96B84] font-bold text-xs rounded-full border border-[#FEBBCC] flex items-center justify-center space-x-2 transition-all"
+              >
+                <Edit3 className="w-4 h-4 text-[#D96B84]" />
+                <span>Edit Product in Artisan Portal</span>
+              </button>
+            )}
+
             <div className="flex space-x-3">
               <button
                 onClick={() => {
