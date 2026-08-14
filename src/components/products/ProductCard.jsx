@@ -21,7 +21,8 @@ export default function ProductCard({ product, onQuickView, onEditProduct }) {
       {/* Image Container */}
       <div className="relative aspect-square overflow-hidden bg-[#FFEECC]/30">
         <img
-          src={product.images[0]}
+          key={product.images?.[0]}
+          src={product.images?.[0]}
           alt={product.name}
           className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
           loading="lazy"

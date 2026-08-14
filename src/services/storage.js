@@ -116,12 +116,13 @@ export const uploadProductImage = async (file) => {
   }
 
   try {
-    const fileName = `product-${Date.now()}-${Math.random().toString(36).substring(2, 8)}.jpg`;
+    const randomKey = Math.random().toString(36).substring(2, 10) + Math.random().toString(36).substring(2, 6);
+    const fileName = `prod_${Date.now()}_${randomKey}.jpg`;
     const filePath = `catalog/${fileName}`;
 
     const { error } = await supabase.storage
       .from('product-images')
-      .upload(filePath, processedFile, { upsert: true, contentType: 'image/jpeg' });
+      .upload(filePath, processedFile, { upsert: false, contentType: 'image/jpeg' });
 
     if (error) {
       console.warn('Supabase product image upload fallback to Data URL:', error.message);

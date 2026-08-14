@@ -129,6 +129,7 @@ export default function HeroSection({ onExploreShop, onRequestCustom }) {
               <div className="torn-paper-frame bg-[#FFFDF9] p-3 rounded-2xl shadow-xl transform rotate-1 hover:rotate-0 transition-transform duration-500">
                 <div className="relative overflow-hidden rounded-xl aspect-4/5">
                   <img
+                    key={heroImage}
                     src={heroImage}
                     alt={heroTitle}
                     className="w-full h-full object-cover"

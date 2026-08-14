@@ -36,7 +36,8 @@ export default function ProductDetailModal({ product, onClose, onEditProduct }) 
         <div className="w-full md:w-1/2 p-6 bg-[#FFEECC]/20 flex flex-col justify-between">
           <div className="relative aspect-square rounded-2xl overflow-hidden shadow-inner border border-[#FEBBCC]/30 mb-4">
             <img
-              src={product.images[activeImageIndex] || product.images[0]}
+              key={selectedImage}
+              src={selectedImage}
               alt={product.name}
               className="w-full h-full object-cover transition-all duration-300"
             />
