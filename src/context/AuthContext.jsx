@@ -49,10 +49,19 @@ export function AuthProvider({ children }) {
   const ADMIN_EMAILS = [
     'adityaghune007@gmail.com',
     'ghunebabita@gmail.com',
-    'admin@threadsofwonder.com'
+    'admin@threadsofwonder.com',
+    'artisan.creator@gmail.com'
   ];
 
-  const isAdmin = true; // Artisan Portal accessible for boutique management
+  // Compute isAdmin dynamically: user MUST be logged in with an authorized artisan/admin email
+  const isAdmin = Boolean(
+    user && (
+      ADMIN_EMAILS.includes(user.email?.toLowerCase()) ||
+      user.role === 'admin' ||
+      user.user_metadata?.role === 'admin' ||
+      user.user_metadata?.is_artisan === true
+    )
+  );
 
   const value = {
     user,
