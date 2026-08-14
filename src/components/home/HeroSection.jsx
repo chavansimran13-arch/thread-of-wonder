@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
 import { Sparkles, ArrowRight, Heart, Star } from 'lucide-react';
-import { fetchProducts } from '../../services/db';
+import { fetchProducts, subscribeToProductChanges } from '../../services/db';
 
 export default function HeroSection({ onExploreShop, onRequestCustom }) {
   const [featuredItem, setFeaturedItem] = useState(null);
@@ -20,9 +20,11 @@ export default function HeroSection({ onExploreShop, onRequestCustom }) {
 
     loadHeroProduct();
 
+    const unsubscribe = subscribeToProductChanges(loadHeroProduct);
     window.addEventListener('productsUpdated', loadHeroProduct);
     return () => {
       isMounted = false;
+      unsubscribe();
       window.removeEventListener('productsUpdated', loadHeroProduct);
     };
   }, []);

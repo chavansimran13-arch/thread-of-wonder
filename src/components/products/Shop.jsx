@@ -3,7 +3,7 @@ import { PRODUCTS } from '../../data/products';
 import { PRODUCT_CATEGORIES } from '../../data/categories';
 import ProductCard from './ProductCard';
 import { SlidersHorizontal, Search, Sparkles } from 'lucide-react';
-import { fetchProducts } from '../../services/db';
+import { fetchProducts, subscribeToProductChanges } from '../../services/db';
 
 export default function Shop({ initialCategory = 'all', onQuickView, onEditProduct }) {
   const [productsList, setProductsList] = useState(PRODUCTS);
@@ -29,9 +29,11 @@ export default function Shop({ initialCategory = 'all', onQuickView, onEditProdu
 
     loadData();
 
+    const unsubscribe = subscribeToProductChanges(loadData);
     window.addEventListener('productsUpdated', loadData);
     return () => {
       isMounted = false;
+      unsubscribe();
       window.removeEventListener('productsUpdated', loadData);
     };
   }, []);

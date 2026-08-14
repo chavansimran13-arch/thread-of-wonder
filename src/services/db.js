@@ -45,6 +45,8 @@ const addDeletedProductId = (id) => {
   }
 };
 
+const isUuid = (str) => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(str));
+
 // 1. Fetch Products
 export const fetchProducts = async () => {
   const localProds = getStoredLocalProducts();
@@ -93,15 +95,37 @@ export const fetchProducts = async () => {
   }
 };
 
+// Realtime Subscription Helper for products table
+export const subscribeToProductChanges = (callback) => {
+  if (!isSupabaseConfigured()) return () => {};
+
+  const channel = supabase
+    .channel('public:products')
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'products' }, () => {
+      fetchProducts().then(callback);
+    })
+    .subscribe();
+
+  return () => {
+    supabase.removeChannel(channel);
+  };
+};
+
 // Save a new product (Supabase & localStorage)
 export const saveProduct = async (prodPayload) => {
-  const created = { ...prodPayload, id: prodPayload.id || `tow-p-${Date.now()}` };
+  let created = { ...prodPayload };
 
   if (isSupabaseConfigured()) {
     try {
-      const { error } = await supabase.from('products').insert([created]);
-      if (error) {
-        console.warn('Supabase save product RLS/DB warning:', error.message);
+      const dbPayload = { ...prodPayload };
+      if (!isUuid(dbPayload.id)) {
+        delete dbPayload.id; // Allow Supabase to auto-assign a valid UUID
+      }
+      const { data, error } = await supabase.from('products').insert([dbPayload]).select().single();
+      if (!error && data) {
+        created = data;
+      } else if (error) {
+        console.warn('Supabase save product warning:', error.message);
       }
     } catch (err) {
       console.warn('Supabase save product error:', err);
@@ -119,9 +143,18 @@ export const saveProduct = async (prodPayload) => {
 export const updateProduct = async (prodId, updatedPayload) => {
   if (isSupabaseConfigured()) {
     try {
-      const { error } = await supabase.from('products').update(updatedPayload).eq('id', prodId);
-      if (error) {
-        console.warn('Supabase update product RLS/DB warning:', error.message);
+      const dbPayload = { ...updatedPayload };
+      if (isUuid(prodId)) {
+        const { error } = await supabase.from('products').update(dbPayload).eq('id', prodId);
+        if (error) {
+          console.warn('Supabase update product warning:', error.message);
+        }
+      } else {
+        // If not UUID, insert as new Supabase record
+        const { data, error } = await supabase.from('products').insert([{ ...dbPayload, name: updatedPayload.name }]).select().single();
+        if (!error && data) {
+          updatedPayload.id = data.id;
+        }
       }
     } catch (err) {
       console.warn('Supabase update product exception:', err);
@@ -145,11 +178,11 @@ export const updateProduct = async (prodId, updatedPayload) => {
 export const deleteProduct = async (prodId) => {
   addDeletedProductId(prodId);
 
-  if (isSupabaseConfigured()) {
+  if (isSupabaseConfigured() && isUuid(prodId)) {
     try {
       const { error } = await supabase.from('products').delete().eq('id', prodId);
       if (error) {
-        console.warn('Supabase delete product RLS/DB warning:', error.message);
+        console.warn('Supabase delete product warning:', error.message);
       }
     } catch (err) {
       console.warn('Supabase delete product exception:', err);
