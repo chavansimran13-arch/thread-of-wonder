@@ -12,7 +12,7 @@ const headers = {
 };
 
 // Helper for local storage products state (instant client cache)
-const getStoredLocalProducts = () => {
+export const getStoredLocalProducts = () => {
   try {
     const stored = localStorage.getItem('tow_custom_products');
     if (stored) {
@@ -245,7 +245,7 @@ export const fetchReviews = async () => {
 };
 
 // 6. Lead Artisan Photo Settings
-export const DEFAULT_LEAD_ARTISAN_PHOTO = 'https://images.unsplash.com/photo-1584992236310-6edddc08acff?auto=format&fit=crop&w=900&q=80';
+export const DEFAULT_LEAD_ARTISAN_PHOTO = '';
 
 export const getLeadArtisanPhoto = () => {
   try {

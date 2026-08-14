@@ -1,17 +1,19 @@
 import React, { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
 import { Sparkles, ArrowRight, Heart, Star } from 'lucide-react';
-import { fetchProducts, subscribeToProductChanges } from '../../services/db';
+import { fetchProducts, subscribeToProductChanges, getStoredLocalProducts } from '../../services/db';
 
 export default function HeroSection({ onExploreShop, onRequestCustom }) {
-  const [featuredItem, setFeaturedItem] = useState(null);
+  const [featuredItem, setFeaturedItem] = useState(() => {
+    const list = getStoredLocalProducts();
+    return (list && list.length > 0) ? (list.find((p) => p.isBestSeller || p.badge === 'Artisan Choice') || list[0]) : null;
+  });
 
   useEffect(() => {
     let isMounted = true;
     const loadHeroProduct = () => {
       fetchProducts().then((data) => {
         if (isMounted && data && data.length > 0) {
-          // Use first product or artisan pick as featured item
           const best = data.find((p) => p.isBestSeller || p.badge === 'Artisan Choice') || data[0];
           setFeaturedItem(best);
         }
@@ -29,8 +31,8 @@ export default function HeroSection({ onExploreShop, onRequestCustom }) {
     };
   }, []);
 
-  const heroImage = featuredItem?.images?.[0] || 'https://images.unsplash.com/photo-1526047932273-341f2a7631f9?auto=format&fit=crop&w=900&q=80';
-  const heroTitle = featuredItem?.name || 'Signature Bouquet';
+  const heroImage = featuredItem?.images?.[0] || '';
+  const heroTitle = featuredItem?.name || 'Handcrafted Creation';
 
   return (
     <section className="relative overflow-hidden pt-8 pb-16 lg:pt-16 lg:pb-24 bg-yarn-knit">

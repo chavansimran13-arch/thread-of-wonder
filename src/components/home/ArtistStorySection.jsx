@@ -110,11 +110,19 @@ export default function ArtistStorySection({ onRequestCustom }) {
               {/* Main Photo directly mirroring the reference image concept */}
               <div className="relative rounded-3xl p-4 bg-[#FFEECC] shadow-xl border-4 border-white transform -rotate-2 hover:rotate-0 transition-transform duration-500">
                 <div className="relative overflow-hidden rounded-2xl aspect-3/4 bg-gray-100">
-                  <img
-                    src={artisanImage}
-                    alt="Lead Artisan & Founder"
-                    className="w-full h-full object-cover"
-                  />
+                  {artisanImage ? (
+                    <img
+                      src={artisanImage}
+                      alt="Lead Artisan & Founder"
+                      className="w-full h-full object-cover"
+                    />
+                  ) : (
+                    <div className="w-full h-full flex flex-col items-center justify-center bg-gradient-to-b from-[#FFF5F7] to-[#FFEECC] text-[#D66A8A] p-6 text-center">
+                      <Camera className="w-12 h-12 mb-2 stroke-[1.5]" />
+                      <p className="text-sm font-bold">No Artisan Photo</p>
+                      <p className="text-xs text-[#8C7A75] mt-1">Upload your own photo to feature here</p>
+                    </div>
+                  )}
                   <div className="absolute inset-0 bg-gradient-to-t from-[#3A2E2B]/60 via-transparent to-transparent" />
 
                   {/* Change Photo Overlay Button (Artisan Admin Only) */}

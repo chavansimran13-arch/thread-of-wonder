@@ -3,10 +3,10 @@ import { PRODUCTS } from '../../data/products';
 import { PRODUCT_CATEGORIES } from '../../data/categories';
 import ProductCard from './ProductCard';
 import { SlidersHorizontal, Search, Sparkles } from 'lucide-react';
-import { fetchProducts, subscribeToProductChanges } from '../../services/db';
+import { fetchProducts, subscribeToProductChanges, getStoredLocalProducts } from '../../services/db';
 
 export default function Shop({ initialCategory = 'all', onQuickView, onEditProduct }) {
-  const [productsList, setProductsList] = useState(PRODUCTS);
+  const [productsList, setProductsList] = useState(() => getStoredLocalProducts());
   const [selectedCategory, setSelectedCategory] = useState(initialCategory);
   const [searchQuery, setSearchQuery] = useState('');
   const [sortBy, setSortBy] = useState('featured');
