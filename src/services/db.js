@@ -1,8 +1,7 @@
-import { supabase, isSupabaseConfigured } from './supabase';
 import { PRODUCTS } from '../data/products';
 import { GALLERY_ITEMS } from '../data/gallery';
 
-// Helper for local storage products state
+// Helper for local storage products state (instant client fallback)
 const getStoredLocalProducts = () => {
   try {
     const stored = localStorage.getItem('tow_custom_products');
@@ -23,206 +22,122 @@ const setStoredLocalProducts = (prods) => {
   }
 };
 
-const getDeletedProductIds = () => {
-  try {
-    const stored = localStorage.getItem('tow_deleted_products');
-    if (stored) {
-      return new Set(JSON.parse(stored));
-    }
-  } catch (err) {
-    console.warn('Error loading deleted product IDs:', err);
-  }
-  return new Set();
-};
-
-const addDeletedProductId = (id) => {
-  try {
-    const set = getDeletedProductIds();
-    set.add(String(id));
-    localStorage.setItem('tow_deleted_products', JSON.stringify(Array.from(set)));
-  } catch (err) {
-    console.warn('Error saving deleted product ID:', err);
-  }
-};
-
-const isUuid = (str) => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(str));
-
-// 1. Fetch Products
+// 1. Fetch Products from MongoDB API
 export const fetchProducts = async () => {
-  const deletedIds = getDeletedProductIds();
-
-  if (!isSupabaseConfigured()) {
-    const localProds = getStoredLocalProducts();
-    return localProds.filter((p) => !deletedIds.has(String(p.id)));
-  }
   try {
-    const { data, error } = await supabase
-      .from('products')
-      .select('*')
-      .order('created_at', { ascending: false });
-
-    if (error || !data || data.length === 0) {
-      const localProds = getStoredLocalProducts();
-      return localProds.filter((p) => !deletedIds.has(String(p.id)));
+    const response = await fetch('/api/products');
+    if (response.ok) {
+      const data = await response.json();
+      if (Array.isArray(data) && data.length > 0) {
+        setStoredLocalProducts(data);
+        return data;
+      }
     }
-
-    // Supabase Cloud DB is the single source of truth!
-    // Filter out deleted IDs if any
-    const freshProducts = data.filter((p) => !deletedIds.has(String(p.id)));
-
-    // Keep localStorage synchronized with fresh Supabase Cloud DB data
-    setStoredLocalProducts(freshProducts);
-
-    return freshProducts;
   } catch (err) {
-    console.warn('Supabase fetch products error, using fallback data:', err);
-    const localProds = getStoredLocalProducts();
-    return localProds.filter((p) => !deletedIds.has(String(p.id)));
+    console.warn('MongoDB API fetch products fallback:', err);
   }
+  return getStoredLocalProducts();
 };
 
-// Realtime Subscription Helper for products table
+// Realtime / Event Polling Subscription Helper
 export const subscribeToProductChanges = (callback) => {
-  if (!isSupabaseConfigured()) return () => {};
+  const interval = setInterval(() => {
+    fetchProducts().then((data) => {
+      if (typeof callback === 'function') callback(data);
+    });
+  }, 10000);
 
-  try {
-    const channel = supabase
-      .channel('public:products')
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'products' }, () => {
-        fetchProducts()
-          .then((data) => {
-            if (typeof callback === 'function') callback(data);
-          })
-          .catch((err) => console.warn('Realtime fetch error:', err));
-      })
-      .subscribe((status, err) => {
-        if (err) console.warn('Realtime channel status warning:', status, err);
-      });
-
-    return () => {
-      try {
-        if (channel) {
-          supabase.removeChannel(channel).catch(() => {});
-        }
-      } catch (e) {
-        // Safe catch
-      }
-    };
-  } catch (err) {
-    console.warn('Realtime subscription exception:', err);
-    return () => {};
-  }
+  return () => clearInterval(interval);
 };
 
-// Save a new product (Supabase & localStorage)
+// Save a new product (MongoDB API & localStorage)
 export const saveProduct = async (prodPayload) => {
-  let created = { ...prodPayload };
-
-  if (isSupabaseConfigured()) {
-    try {
-      const dbPayload = { ...prodPayload };
-      if (!isUuid(dbPayload.id)) {
-        delete dbPayload.id; // Allow Supabase to auto-assign a valid UUID
+  try {
+    const response = await fetch('/api/products', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(prodPayload)
+    });
+    if (response.ok) {
+      const data = await response.json();
+      if (Array.isArray(data)) {
+        setStoredLocalProducts(data);
+        return data;
       }
-      const { data, error } = await supabase.from('products').insert([dbPayload]).select().single();
-      if (!error && data) {
-        created = data;
-      } else if (error) {
-        console.warn('Supabase save product warning:', error.message);
-      }
-    } catch (err) {
-      console.warn('Supabase save product error:', err);
     }
+  } catch (err) {
+    console.warn('MongoDB save product fallback:', err);
   }
 
   const currentProds = getStoredLocalProducts();
-  const updated = [created, ...currentProds.filter((p) => String(p.id) !== String(created.id))];
+  const updated = [prodPayload, ...currentProds.filter((p) => String(p.id) !== String(prodPayload.id))];
   setStoredLocalProducts(updated);
-
-  return await fetchProducts();
+  return updated;
 };
 
-// Update an existing product
+// Update an existing product (MongoDB API & localStorage)
 export const updateProduct = async (prodId, updatedPayload) => {
-  if (isSupabaseConfigured()) {
-    try {
-      const dbPayload = { ...updatedPayload };
-      if (isUuid(prodId)) {
-        const { error } = await supabase.from('products').update(dbPayload).eq('id', prodId);
-        if (error) {
-          console.warn('Supabase update product warning:', error.message);
-        }
-      } else {
-        // If not UUID, insert as new Supabase record
-        const { data, error } = await supabase.from('products').insert([{ ...dbPayload, name: updatedPayload.name }]).select().single();
-        if (!error && data) {
-          updatedPayload.id = data.id;
-        }
+  try {
+    const response = await fetch(`/api/products?id=${encodeURIComponent(prodId)}`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ ...updatedPayload, id: prodId })
+    });
+    if (response.ok) {
+      const data = await response.json();
+      if (Array.isArray(data)) {
+        setStoredLocalProducts(data);
+        return data;
       }
-    } catch (err) {
-      console.warn('Supabase update product exception:', err);
     }
+  } catch (err) {
+    console.warn('MongoDB update product fallback:', err);
   }
 
   const currentProds = getStoredLocalProducts();
-  const exists = currentProds.some((p) => String(p.id) === String(prodId));
-  let updated;
-  if (exists) {
-    updated = currentProds.map((p) => (String(p.id) === String(prodId) ? { ...p, ...updatedPayload } : p));
-  } else {
-    updated = [{ id: prodId, ...updatedPayload }, ...currentProds];
-  }
+  const updated = currentProds.map((p) => (String(p.id) === String(prodId) ? { ...p, ...updatedPayload } : p));
   setStoredLocalProducts(updated);
-
-  return await fetchProducts();
+  return updated;
 };
 
-// Delete a product
+// Delete a product (MongoDB API & localStorage)
 export const deleteProduct = async (prodId) => {
-  addDeletedProductId(prodId);
-
-  if (isSupabaseConfigured() && isUuid(prodId)) {
-    try {
-      const { error } = await supabase.from('products').delete().eq('id', prodId);
-      if (error) {
-        console.warn('Supabase delete product warning:', error.message);
+  try {
+    const response = await fetch(`/api/products?id=${encodeURIComponent(prodId)}`, {
+      method: 'DELETE'
+    });
+    if (response.ok) {
+      const data = await response.json();
+      if (Array.isArray(data)) {
+        setStoredLocalProducts(data);
+        return data;
       }
-    } catch (err) {
-      console.warn('Supabase delete product exception:', err);
     }
+  } catch (err) {
+    console.warn('MongoDB delete product fallback:', err);
   }
 
   const currentProds = getStoredLocalProducts();
   const updated = currentProds.filter((p) => String(p.id) !== String(prodId));
   setStoredLocalProducts(updated);
-
-  return await fetchProducts();
+  return updated;
 };
-
-
 
 // 2. Search Live Order Status by Tracking Number or Email
 export const searchOrderTracking = async (query) => {
   if (!query) return null;
   const cleanQuery = query.trim();
 
-  if (isSupabaseConfigured()) {
-    try {
-      const { data, error } = await supabase
-        .from('orders')
-        .select('*')
-        .or(`tracking_number.ilike.${cleanQuery},customer_email.ilike.${cleanQuery}`)
-        .limit(1);
-
-      if (data && data.length > 0) {
-        return data[0];
-      }
-    } catch (err) {
-      console.warn('Supabase order tracking search error:', err);
+  try {
+    const response = await fetch(`/api/orders?query=${encodeURIComponent(cleanQuery)}`);
+    if (response.ok) {
+      const data = await response.json();
+      if (data) return data;
     }
+  } catch (err) {
+    console.warn('MongoDB order search fallback:', err);
   }
 
-  // Fallback Mock Order Lookup for demo
   if (cleanQuery.toUpperCase() === 'TOW-883921' || cleanQuery.toLowerCase().includes('@')) {
     return {
       tracking_number: 'TOW-883921',
@@ -232,7 +147,7 @@ export const searchOrderTracking = async (query) => {
       items: [{ name: 'Cozy Cloud Bunny Plushie', quantity: 1, price: 34.99 }],
       total_amount: 34.99,
       created_at: new Date().toISOString(),
-      step: 2 // 1: Order Placed, 2: Crafting with Love, 3: Shipped, 4: Delivered
+      step: 2
     };
   }
 
@@ -241,67 +156,55 @@ export const searchOrderTracking = async (query) => {
 
 // 3. Create New Customer Order
 export const createOrder = async (orderPayload) => {
-  if (!isSupabaseConfigured()) {
-    return {
-      success: true,
-      trackingNumber: `TOW-${Math.random().toString(36).substring(2, 8).toUpperCase()}`
-    };
-  }
-
   try {
-    const { data, error } = await supabase
-      .from('orders')
-      .insert([orderPayload])
-      .select()
-      .single();
-
-    if (error) throw error;
-    return { success: true, order: data, trackingNumber: data.tracking_number };
+    const response = await fetch('/api/orders', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(orderPayload)
+    });
+    if (response.ok) {
+      const data = await response.json();
+      return { success: true, order: data, trackingNumber: data.tracking_number };
+    }
   } catch (err) {
-    console.error('Failed to save order to Supabase:', err);
-    return {
-      success: true,
-      trackingNumber: `TOW-${Math.random().toString(36).substring(2, 8).toUpperCase()}`
-    };
+    console.warn('MongoDB order creation fallback:', err);
   }
+
+  return {
+    success: true,
+    trackingNumber: `TOW-${Math.random().toString(36).substring(2, 8).toUpperCase()}`
+  };
 };
 
 // 4. Submit Custom Crochet Request
 export const submitCustomOrderRequest = async (customPayload) => {
-  if (!isSupabaseConfigured()) {
-    return { success: true };
-  }
-
   try {
-    const { error } = await supabase
-      .from('custom_orders')
-      .insert([customPayload]);
-
-    if (error) throw error;
-    return { success: true };
+    const response = await fetch('/api/custom-orders', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(customPayload)
+    });
+    if (response.ok) {
+      return { success: true };
+    }
   } catch (err) {
-    console.error('Failed to submit custom order to Supabase:', err);
-    return { success: true };
+    console.warn('MongoDB custom order fallback:', err);
   }
+
+  return { success: true };
 };
 
 // 5. Fetch Customer Reviews
 export const fetchReviews = async () => {
-  if (!isSupabaseConfigured()) {
-    return GALLERY_ITEMS;
-  }
-
   try {
-    const { data, error } = await supabase
-      .from('reviews')
-      .select('*')
-      .order('created_at', { ascending: false });
-
-    if (error || !data || data.length === 0) {
-      return GALLERY_ITEMS;
+    const response = await fetch('/api/reviews');
+    if (response.ok) {
+      const data = await response.json();
+      if (Array.isArray(data) && data.length > 0) return data;
     }
-    return data;
   } catch (err) {
-    return GALLERY_ITEMS;
+    console.warn('MongoDB fetch reviews fallback:', err);
   }
+
+  return GALLERY_ITEMS;
 };
