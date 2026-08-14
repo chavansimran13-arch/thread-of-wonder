@@ -9,7 +9,7 @@ export const REVIEWS = [
     comment: 'The bouquet is even more beautiful in person! My sister was crying happy tears on her birthday. The detail in each stitch is unbelievable!',
     avatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=200&q=80',
     verified: true,
-    photo: 'https://images.unsplash.com/photo-1563245372-f21724e3856d?auto=format&fit=crop&w=400&q=80'
+    photo: 'https://images.unsplash.com/photo-1526047932273-341f2a7631f9?auto=format&fit=crop&w=400&q=80'
   },
   {
     id: 'rev-2',

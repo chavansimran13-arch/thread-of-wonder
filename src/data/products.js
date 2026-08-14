@@ -11,9 +11,9 @@ export const PRODUCTS = [
     isNew: true,
     badge: 'Artisan Choice',
     images: [
-      'https://images.unsplash.com/photo-1563245372-f21724e3856d?auto=format&fit=crop&w=800&q=80',
+      'https://images.unsplash.com/photo-1526047932273-341f2a7631f9?auto=format&fit=crop&w=800&q=80',
       'https://images.unsplash.com/photo-1567684014761-b65e2e59b9eb?auto=format&fit=crop&w=800&q=80',
-      'https://images.unsplash.com/photo-1526047932273-341f2a7631f9?auto=format&fit=crop&w=800&q=80'
+      'https://images.unsplash.com/photo-1582794543139-8ac9cb0f7b11?auto=format&fit=crop&w=800&q=80'
     ],
     description: 'Handcrafted with premium milk cotton yarn, this dreamy bouquet features 5 vibrant pink tulips, 3 sun-kissed daisies, and delicate baby breath sprigs wrapped in pastel kraft paper.',
     materials: ['100% Milk Cotton Yarn', 'Floral Wire Stems', 'Pastel Satin Ribbon'],

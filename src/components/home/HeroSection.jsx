@@ -29,7 +29,7 @@ export default function HeroSection({ onExploreShop, onRequestCustom }) {
     };
   }, []);
 
-  const heroImage = featuredItem?.images?.[0] || 'https://images.unsplash.com/photo-1563245372-f21724e3856d?auto=format&fit=crop&w=900&q=80';
+  const heroImage = featuredItem?.images?.[0] || 'https://images.unsplash.com/photo-1526047932273-341f2a7631f9?auto=format&fit=crop&w=900&q=80';
   const heroTitle = featuredItem?.name || 'Signature Bouquet';
 
   return (

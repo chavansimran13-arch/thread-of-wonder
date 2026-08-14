@@ -16,7 +16,22 @@ const getStoredLocalProducts = () => {
   try {
     const stored = localStorage.getItem('tow_custom_products');
     if (stored) {
-      return JSON.parse(stored);
+      const parsed = JSON.parse(stored);
+      // Sanitize and replace any old unwanted photos
+      const cleaned = parsed.map(p => {
+        if (p.images && p.images.some(img => img && (img.includes('1563245372-f21724e3856d') || img.includes('bjcblp.jpg')))) {
+          return {
+            ...p,
+            images: p.images.map(img =>
+              img.includes('1563245372-f21724e3856d') || img.includes('bjcblp.jpg')
+                ? 'https://images.unsplash.com/photo-1526047932273-341f2a7631f9?auto=format&fit=crop&w=800&q=80'
+                : img
+            )
+          };
+        }
+        return p;
+      });
+      return cleaned;
     }
   } catch (err) {
     console.warn('Error loading stored products:', err);

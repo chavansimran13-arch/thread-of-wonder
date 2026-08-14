@@ -10,7 +10,7 @@ export const GALLERY_ITEMS = [
     id: 'gal-2',
     title: 'Customer Highlight',
     tag: 'Customer Moments',
-    image: 'https://images.unsplash.com/photo-1563245372-f21724e3856d?auto=format&fit=crop&w=800&q=80',
+    image: 'https://images.unsplash.com/photo-1526047932273-341f2a7631f9?auto=format&fit=crop&w=800&q=80',
     caption: 'Pastel flowers lighting up a sunlit living room.'
   },
   {
