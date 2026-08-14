@@ -99,16 +99,33 @@ export const fetchProducts = async () => {
 export const subscribeToProductChanges = (callback) => {
   if (!isSupabaseConfigured()) return () => {};
 
-  const channel = supabase
-    .channel('public:products')
-    .on('postgres_changes', { event: '*', schema: 'public', table: 'products' }, () => {
-      fetchProducts().then(callback);
-    })
-    .subscribe();
+  try {
+    const channel = supabase
+      .channel('public:products')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'products' }, () => {
+        fetchProducts()
+          .then((data) => {
+            if (typeof callback === 'function') callback(data);
+          })
+          .catch((err) => console.warn('Realtime fetch error:', err));
+      })
+      .subscribe((status, err) => {
+        if (err) console.warn('Realtime channel status warning:', status, err);
+      });
 
-  return () => {
-    supabase.removeChannel(channel);
-  };
+    return () => {
+      try {
+        if (channel) {
+          supabase.removeChannel(channel).catch(() => {});
+        }
+      } catch (e) {
+        // Safe catch
+      }
+    };
+  } catch (err) {
+    console.warn('Realtime subscription exception:', err);
+    return () => {};
+  }
 };
 
 // Save a new product (Supabase & localStorage)
