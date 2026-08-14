@@ -49,10 +49,10 @@ const isUuid = (str) => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-
 
 // 1. Fetch Products
 export const fetchProducts = async () => {
-  const localProds = getStoredLocalProducts();
   const deletedIds = getDeletedProductIds();
 
   if (!isSupabaseConfigured()) {
+    const localProds = getStoredLocalProducts();
     return localProds.filter((p) => !deletedIds.has(String(p.id)));
   }
   try {
@@ -61,36 +61,22 @@ export const fetchProducts = async () => {
       .select('*')
       .order('created_at', { ascending: false });
 
-    let baseList = data && !error && data.length > 0 ? data : PRODUCTS;
+    if (error || !data || data.length === 0) {
+      const localProds = getStoredLocalProducts();
+      return localProds.filter((p) => !deletedIds.has(String(p.id)));
+    }
 
-    // Filter out deleted items
-    baseList = baseList.filter((p) => !deletedIds.has(String(p.id)));
+    // Supabase Cloud DB is the single source of truth!
+    // Filter out deleted IDs if any
+    const freshProducts = data.filter((p) => !deletedIds.has(String(p.id)));
 
-    // Merge local updates/additions
-    const localMap = new Map(localProds.map((lp) => [String(lp.id), lp]));
-    const mergedMap = new Map();
+    // Keep localStorage synchronized with fresh Supabase Cloud DB data
+    setStoredLocalProducts(freshProducts);
 
-    baseList.forEach((sbProd) => {
-      const localCopy = localMap.get(String(sbProd.id));
-      if (localCopy) {
-        mergedMap.set(String(sbProd.id), { ...sbProd, ...localCopy });
-      } else {
-        mergedMap.set(String(sbProd.id), sbProd);
-      }
-    });
-
-    // Add any newly created local items that aren't in Supabase yet
-    localProds.forEach((lp) => {
-      if (!deletedIds.has(String(lp.id)) && !mergedMap.has(String(lp.id))) {
-        mergedMap.set(String(lp.id), lp);
-      }
-    });
-
-    const finalResult = Array.from(mergedMap.values());
-    setStoredLocalProducts(finalResult);
-    return finalResult;
+    return freshProducts;
   } catch (err) {
     console.warn('Supabase fetch products error, using fallback data:', err);
+    const localProds = getStoredLocalProducts();
     return localProds.filter((p) => !deletedIds.has(String(p.id)));
   }
 };
