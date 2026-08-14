@@ -233,7 +233,7 @@ export default function AdminDashboardModal({ isOpen, onClose, initialProductToE
     }
 
     if (!finalImageUrl) {
-      finalImageUrl = 'https://images.unsplash.com/photo-1559454403-b8fb88521f11?w=800';
+      finalImageUrl = '';
     }
 
     const cats = newProd.categories && newProd.categories.length > 0 ? newProd.categories : [newProd.category || 'flower-bouquets'];
@@ -284,7 +284,7 @@ export default function AdminDashboardModal({ isOpen, onClose, initialProductToE
     }
 
     if (!finalImageUrl) {
-      finalImageUrl = 'https://images.unsplash.com/photo-1559454403-b8fb88521f11?w=800';
+      finalImageUrl = '';
     }
 
     const editCats = Array.isArray(editingProd.categories) && editingProd.categories.length > 0
@@ -938,7 +938,7 @@ export default function AdminDashboardModal({ isOpen, onClose, initialProductToE
                                 className="p-4 bg-white border border-[#F3E8DE] rounded-2xl shadow-xs flex items-center gap-4 hover:border-[#FEBBCC] transition-all"
                               >
                                 <img
-                                  src={prod.images?.[0] || 'https://images.unsplash.com/photo-1559454403-b8fb88521f11?w=800'}
+                                  src={prod.images?.[0] || ''}
                                   alt={prod.name}
                                   className="w-16 h-16 object-cover rounded-xl shrink-0 border border-[#FEBBCC]/40"
                                 />

@@ -137,7 +137,7 @@ export const saveProduct = async (prodPayload) => {
       category: prodPayload.category || 'flower-bouquets',
       price: parseFloat(prodPayload.price || 0),
       badge: prodPayload.badge || 'Artisan Choice',
-      images: prodPayload.images || ['https://files.catbox.moe/bjcblp.jpg'],
+      images: prodPayload.images || [],
       description: prodPayload.description || '',
       in_stock: true
     };

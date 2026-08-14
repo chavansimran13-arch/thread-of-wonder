@@ -34,7 +34,7 @@ export default async function handler(req, res) {
         price: parseFloat(body.price || 0),
         original_price: body.originalPrice ? parseFloat(body.originalPrice) : null,
         badge: body.badge || 'Artisan Choice',
-        images: Array.isArray(body.images) && body.images.length > 0 ? body.images : ['https://files.catbox.moe/bjcblp.jpg'],
+        images: Array.isArray(body.images) ? body.images : [],
         description: body.description || 'Handcrafted with premium milk cotton yarn.',
         in_stock: body.inStock !== false,
         rating: body.rating || 5.0
