@@ -34,14 +34,35 @@ const setStoredLocalProducts = (prods) => {
 
 // 1. Fetch Products from Cloud DB
 export const fetchProducts = async () => {
+  const localProds = getStoredLocalProducts();
+  const localMap = new Map((localProds || []).map(p => [p.id, p]));
+
+  const mergeLocalOverrides = (serverList) => {
+    if (!Array.isArray(serverList)) return localProds;
+    const merged = serverList.map(serverProd => {
+      const localProd = localMap.get(serverProd.id);
+      if (localProd) {
+        return { ...serverProd, ...localProd };
+      }
+      return serverProd;
+    });
+
+    const serverIds = new Set(serverList.map(p => p.id));
+    (localProds || []).forEach(p => {
+      if (!serverIds.has(p.id)) merged.push(p);
+    });
+
+    setStoredLocalProducts(merged);
+    return merged;
+  };
+
   try {
     // Try Vercel Serverless API first
     const res = await fetch('/api/products');
     if (res.ok) {
       const data = await res.json();
       if (Array.isArray(data) && data.length > 0) {
-        setStoredLocalProducts(data);
-        return data;
+        return mergeLocalOverrides(data);
       }
     }
   } catch (err) {
@@ -53,8 +74,7 @@ export const fetchProducts = async () => {
     if (res.ok) {
       const data = await res.json();
       if (Array.isArray(data) && data.length > 0) {
-        setStoredLocalProducts(data);
-        return data;
+        return mergeLocalOverrides(data);
       }
     }
   } catch (err) {

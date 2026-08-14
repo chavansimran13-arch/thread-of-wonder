@@ -658,11 +658,25 @@ export default function AdminDashboardModal({ isOpen, onClose, initialProductToE
 
                               <div className="flex items-center gap-3">
                                 {(editPreview || editingProd.images?.[0]) && (
-                                  <img
-                                    src={editPreview || editingProd.images?.[0]}
-                                    alt="Product preview"
-                                    className="w-16 h-16 object-cover rounded-2xl border-2 border-[#FEBBCC] shrink-0"
-                                  />
+                                  <div className="relative shrink-0 group">
+                                    <img
+                                      src={editPreview || editingProd.images?.[0]}
+                                      alt="Product preview"
+                                      className="w-16 h-16 object-cover rounded-2xl border-2 border-[#FEBBCC]"
+                                    />
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        setEditPreview('');
+                                        setEditFile(null);
+                                        setEditingProd({ ...editingProd, images: [] });
+                                      }}
+                                      className="absolute -top-2 -right-2 p-1 bg-red-500 text-white rounded-full shadow-md hover:bg-red-600 transition-all cursor-pointer"
+                                      title="Vanish & Delete Photo"
+                                    >
+                                      <X size={12} />
+                                    </button>
+                                  </div>
                                 )}
                                 <div className="flex-1 space-y-2">
                                   <label className="cursor-pointer flex items-center justify-center gap-2 p-2.5 bg-white border border-dashed border-[#D96B84] rounded-xl hover:bg-[#FFF5F7] transition-all text-xs font-bold text-[#D96B84]">
