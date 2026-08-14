@@ -18,19 +18,9 @@ export default function ArtistStorySection({ onRequestCustom }) {
     let isMounted = true;
     const loadStoryPhoto = () => {
       const stored = getLeadArtisanPhoto();
-      if (stored && stored !== DEFAULT_LEAD_ARTISAN_PHOTO) {
-        if (isMounted) setArtisanImage(stored);
-        return;
+      if (isMounted && stored) {
+        setArtisanImage(stored);
       }
-
-      fetchProducts().then((data) => {
-        if (isMounted && data && data.length > 1) {
-          const pic = data[1]?.images?.[0] || data[0]?.images?.[0];
-          if (pic && (!stored || stored === DEFAULT_LEAD_ARTISAN_PHOTO)) {
-            setArtisanImage(pic);
-          }
-        }
-      });
     };
 
     loadStoryPhoto();
@@ -43,11 +33,9 @@ export default function ArtistStorySection({ onRequestCustom }) {
       }
     };
 
-    window.addEventListener('productsUpdated', loadStoryPhoto);
     window.addEventListener('artisanPhotoUpdated', handlePhotoUpdated);
     return () => {
       isMounted = false;
-      window.removeEventListener('productsUpdated', loadStoryPhoto);
       window.removeEventListener('artisanPhotoUpdated', handlePhotoUpdated);
     };
   }, []);

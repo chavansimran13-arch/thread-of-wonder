@@ -77,6 +77,13 @@ export const subscribeToProductChanges = (callback) => {
 
 // Save a new product
 export const saveProduct = async (prodPayload) => {
+  // 1. Instant optimistic update to local cache
+  const currentProds = getStoredLocalProducts();
+  const updatedProds = [prodPayload, ...currentProds.filter(p => p.id !== prodPayload.id)];
+  setStoredLocalProducts(updatedProds);
+  window.dispatchEvent(new Event('productsUpdated'));
+
+  // 2. Persist to API / DB in background
   try {
     const res = await fetch('/api/products', {
       method: 'POST',
@@ -102,11 +109,18 @@ export const saveProduct = async (prodPayload) => {
     await fetch(`${CLOUD_API_URL}/products`, { method: 'POST', headers, body: JSON.stringify(payload) });
   } catch (err) {}
 
-  return await fetchProducts();
+  return getStoredLocalProducts();
 };
 
 // Update an existing product
 export const updateProduct = async (prodId, updatedPayload) => {
+  // 1. Instant optimistic update to local cache
+  const currentProds = getStoredLocalProducts();
+  const updatedProds = currentProds.map(p => p.id === prodId ? { ...p, ...updatedPayload } : p);
+  setStoredLocalProducts(updatedProds);
+  window.dispatchEvent(new Event('productsUpdated'));
+
+  // 2. Persist to API / DB in background
   try {
     const res = await fetch(`/api/products?id=${encodeURIComponent(prodId)}`, {
       method: 'PUT',
@@ -134,11 +148,18 @@ export const updateProduct = async (prodId, updatedPayload) => {
     });
   } catch (err) {}
 
-  return await fetchProducts();
+  return getStoredLocalProducts();
 };
 
 // Delete a product
 export const deleteProduct = async (prodId) => {
+  // 1. Instant optimistic update to local cache
+  const currentProds = getStoredLocalProducts();
+  const updatedProds = currentProds.filter(p => p.id !== prodId);
+  setStoredLocalProducts(updatedProds);
+  window.dispatchEvent(new Event('productsUpdated'));
+
+  // 2. Persist to API / DB in background
   try {
     await fetch(`/api/products?id=${encodeURIComponent(prodId)}`, { method: 'DELETE' });
   } catch (err) {}
@@ -147,7 +168,7 @@ export const deleteProduct = async (prodId) => {
     await fetch(`${CLOUD_API_URL}/products?id=eq.${encodeURIComponent(prodId)}`, { method: 'DELETE', headers });
   } catch (err) {}
 
-  return await fetchProducts();
+  return getStoredLocalProducts();
 };
 
 // 2. Search Live Order Status
