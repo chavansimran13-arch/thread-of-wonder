@@ -105,38 +105,61 @@ export const uploadReferenceImage = async (file) => {
   }
 };
 
-// Upload Product Image (Supabase bucket 'product-images' or Base64 Data URL fallback)
+// Helper: Free Cloud Image Hosting Failsafe (tmpfiles API)
+export const uploadToCloudHost = async (file) => {
+  try {
+    const formData = new FormData();
+    formData.append('file', file, file.name || 'product.jpg');
+
+    const response = await fetch('https://tmpfiles.org/api/v1/upload', {
+      method: 'POST',
+      body: formData,
+    });
+
+    const result = await response.json();
+    if (result && result.status === 'success' && result.data && result.data.url) {
+      // Convert view URL to direct download URL (e.g. https://tmpfiles.org/123/file.jpg -> https://tmpfiles.org/dl/123/file.jpg)
+      const rawUrl = result.data.url;
+      const directUrl = rawUrl.replace('tmpfiles.org/', 'tmpfiles.org/dl/');
+      return directUrl;
+    }
+  } catch (err) {
+    console.warn('Cloud host upload error:', err);
+  }
+  return await fileToDataUrl(file);
+};
+
+// Upload Product Image (Supabase bucket 'product-images' or Cloud Host fallback)
 export const uploadProductImage = async (file) => {
   if (!file) return null;
 
   const processedFile = await compressImage(file);
 
-  if (!isSupabaseConfigured()) {
-    return await fileToDataUrl(processedFile);
-  }
+  if (isSupabaseConfigured()) {
+    try {
+      const randomKey = Math.random().toString(36).substring(2, 10) + Math.random().toString(36).substring(2, 6);
+      const fileName = `prod_${Date.now()}_${randomKey}.jpg`;
+      const filePath = `catalog/${fileName}`;
 
-  try {
-    const randomKey = Math.random().toString(36).substring(2, 10) + Math.random().toString(36).substring(2, 6);
-    const fileName = `prod_${Date.now()}_${randomKey}.jpg`;
-    const filePath = `catalog/${fileName}`;
+      const { data, error } = await supabase.storage
+        .from('product-images')
+        .upload(filePath, processedFile, { upsert: false, contentType: 'image/jpeg' });
 
-    const { error } = await supabase.storage
-      .from('product-images')
-      .upload(filePath, processedFile, { upsert: false, contentType: 'image/jpeg' });
-
-    if (error) {
-      console.warn('Supabase product image upload fallback to Data URL:', error.message);
-      return await fileToDataUrl(processedFile);
+      if (!error && data) {
+        const { data: publicUrlData } = supabase.storage
+          .from('product-images')
+          .getPublicUrl(filePath);
+        if (publicUrlData && publicUrlData.publicUrl) {
+          return publicUrlData.publicUrl;
+        }
+      } else {
+        console.warn('Supabase Storage bucket warning (falling back to Cloud Host):', error?.message);
+      }
+    } catch (err) {
+      console.warn('Supabase storage upload exception:', err);
     }
-
-    const { data: publicUrlData } = supabase.storage
-      .from('product-images')
-      .getPublicUrl(filePath);
-
-    return publicUrlData.publicUrl;
-  } catch (err) {
-    console.error('Product image upload error:', err);
-    return await fileToDataUrl(processedFile);
   }
+
+  return await uploadToCloudHost(processedFile);
 };
 
