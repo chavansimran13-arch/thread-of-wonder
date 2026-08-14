@@ -1,16 +1,6 @@
 import { PRODUCTS } from '../data/products';
 import { GALLERY_ITEMS } from '../data/gallery';
 
-const CLOUD_API_URL = 'https://gkklxexmcixgixnxsbao.supabase.co/rest/v1';
-const CLOUD_API_KEY = 'sb_publishable_VH3gE-S4s4xaeOkOoqlOog_stmQgBDu';
-
-const headers = {
-  'apikey': CLOUD_API_KEY,
-  'Authorization': `Bearer ${CLOUD_API_KEY}`,
-  'Content-Type': 'application/json',
-  'Prefer': 'return=representation'
-};
-
 // Helper for local storage products state (instant client cache)
 export const getStoredLocalProducts = () => {
   try {
@@ -47,13 +37,13 @@ const setStoredLocalProducts = (prods) => {
   }
 };
 
-// 1. Fetch Products from Cloud DB
+// 1. Fetch Products from MongoDB API
 export const fetchProducts = async () => {
   const localProds = getStoredLocalProducts();
   const localMap = new Map((localProds || []).map(p => [p.id, p]));
 
   const mergeLocalOverrides = (serverList) => {
-    if (!Array.isArray(serverList)) return localProds;
+    if (!Array.isArray(serverList) || serverList.length === 0) return localProds;
     const merged = serverList.map(serverProd => {
       const localProd = localMap.get(serverProd.id);
       if (localProd) {
@@ -72,7 +62,6 @@ export const fetchProducts = async () => {
   };
 
   try {
-    // Try Vercel Serverless API first
     const res = await fetch('/api/products');
     if (res.ok) {
       const data = await res.json();
@@ -81,19 +70,7 @@ export const fetchProducts = async () => {
       }
     }
   } catch (err) {
-    // Fallback to Direct REST API
-  }
-
-  try {
-    const res = await fetch(`${CLOUD_API_URL}/products?select=*&order=created_at.desc`, { headers });
-    if (res.ok) {
-      const data = await res.json();
-      if (Array.isArray(data) && data.length > 0) {
-        return mergeLocalOverrides(data);
-      }
-    }
-  } catch (err) {
-    console.warn('Cloud DB fetch products warning:', err);
+    console.warn('MongoDB API fetch products warning:', err);
   }
 
   return getStoredLocalProducts();
@@ -110,7 +87,7 @@ export const subscribeToProductChanges = (callback) => {
   return () => clearInterval(interval);
 };
 
-// Save a new product
+// Save a new product to MongoDB
 export const saveProduct = async (prodPayload) => {
   // 1. Instant optimistic update to local cache
   const currentProds = getStoredLocalProducts();
@@ -118,7 +95,7 @@ export const saveProduct = async (prodPayload) => {
   setStoredLocalProducts(updatedProds);
   window.dispatchEvent(new Event('productsUpdated'));
 
-  // 2. Persist to API / DB in background
+  // 2. Persist to MongoDB API in background
   try {
     const res = await fetch('/api/products', {
       method: 'POST',
@@ -126,28 +103,16 @@ export const saveProduct = async (prodPayload) => {
       body: JSON.stringify(prodPayload)
     });
     if (res.ok) {
-      const data = await res.json();
       return await fetchProducts();
     }
-  } catch (err) {}
-
-  try {
-    const payload = {
-      name: prodPayload.name,
-      category: prodPayload.category || 'flower-bouquets',
-      price: parseFloat(prodPayload.price || 0),
-      badge: prodPayload.badge || 'Artisan Choice',
-      images: prodPayload.images || [],
-      description: prodPayload.description || '',
-      in_stock: true
-    };
-    await fetch(`${CLOUD_API_URL}/products`, { method: 'POST', headers, body: JSON.stringify(payload) });
-  } catch (err) {}
+  } catch (err) {
+    console.warn('MongoDB saveProduct error:', err);
+  }
 
   return getStoredLocalProducts();
 };
 
-// Update an existing product
+// Update an existing product in MongoDB
 export const updateProduct = async (prodId, updatedPayload) => {
   // 1. Instant optimistic update to local cache
   const currentProds = getStoredLocalProducts();
@@ -155,7 +120,7 @@ export const updateProduct = async (prodId, updatedPayload) => {
   setStoredLocalProducts(updatedProds);
   window.dispatchEvent(new Event('productsUpdated'));
 
-  // 2. Persist to API / DB in background
+  // 2. Persist to MongoDB API in background
   try {
     const res = await fetch(`/api/products?id=${encodeURIComponent(prodId)}`, {
       method: 'PUT',
@@ -165,28 +130,14 @@ export const updateProduct = async (prodId, updatedPayload) => {
     if (res.ok) {
       return await fetchProducts();
     }
-  } catch (err) {}
-
-  try {
-    const payload = {
-      name: updatedPayload.name,
-      category: updatedPayload.category,
-      price: parseFloat(updatedPayload.price),
-      badge: updatedPayload.badge,
-      images: updatedPayload.images,
-      description: updatedPayload.description
-    };
-    await fetch(`${CLOUD_API_URL}/products?id=eq.${encodeURIComponent(prodId)}`, {
-      method: 'PATCH',
-      headers,
-      body: JSON.stringify(payload)
-    });
-  } catch (err) {}
+  } catch (err) {
+    console.warn('MongoDB updateProduct error:', err);
+  }
 
   return getStoredLocalProducts();
 };
 
-// Delete a product
+// Delete a product from MongoDB
 export const deleteProduct = async (prodId) => {
   // 1. Instant optimistic update to local cache
   const currentProds = getStoredLocalProducts();
@@ -194,23 +145,30 @@ export const deleteProduct = async (prodId) => {
   setStoredLocalProducts(updatedProds);
   window.dispatchEvent(new Event('productsUpdated'));
 
-  // 2. Persist to API / DB in background
+  // 2. Persist to MongoDB API in background
   try {
     await fetch(`/api/products?id=${encodeURIComponent(prodId)}`, { method: 'DELETE' });
-  } catch (err) {}
-
-  try {
-    await fetch(`${CLOUD_API_URL}/products?id=eq.${encodeURIComponent(prodId)}`, { method: 'DELETE', headers });
-  } catch (err) {}
+  } catch (err) {
+    console.warn('MongoDB deleteProduct error:', err);
+  }
 
   return getStoredLocalProducts();
 };
 
-// 2. Search Live Order Status
+// 2. Search Live Order Status from MongoDB
 export const searchOrderTracking = async (query) => {
   if (!query) return null;
-  const cleanQuery = query.trim();
+  try {
+    const res = await fetch(`/api/orders?query=${encodeURIComponent(query)}`);
+    if (res.ok) {
+      const data = await res.json();
+      if (data) return data;
+    }
+  } catch (err) {
+    console.warn('MongoDB searchOrderTracking error:', err);
+  }
 
+  const cleanQuery = query.trim();
   if (cleanQuery.toUpperCase() === 'TOW-883921' || cleanQuery.toLowerCase().includes('@')) {
     return {
       tracking_number: 'TOW-883921',
@@ -226,21 +184,58 @@ export const searchOrderTracking = async (query) => {
   return null;
 };
 
-// 3. Create New Customer Order
+// 3. Create New Customer Order in MongoDB
 export const createOrder = async (orderPayload) => {
+  try {
+    const res = await fetch('/api/orders', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(orderPayload)
+    });
+    if (res.ok) {
+      const data = await res.json();
+      return { success: true, trackingNumber: data.tracking_number, order: data };
+    }
+  } catch (err) {
+    console.warn('MongoDB createOrder error:', err);
+  }
+
   return {
     success: true,
     trackingNumber: `TOW-${Math.random().toString(36).substring(2, 8).toUpperCase()}`
   };
 };
 
-// 4. Submit Custom Crochet Request
+// 4. Submit Custom Crochet Request to MongoDB
 export const submitCustomOrderRequest = async (customPayload) => {
+  try {
+    const res = await fetch('/api/custom-orders', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(customPayload)
+    });
+    if (res.ok) {
+      const data = await res.json();
+      return { success: true, data };
+    }
+  } catch (err) {
+    console.warn('MongoDB submitCustomOrderRequest error:', err);
+  }
+
   return { success: true };
 };
 
-// 5. Fetch Customer Reviews
+// 5. Fetch Customer Reviews from MongoDB
 export const fetchReviews = async () => {
+  try {
+    const res = await fetch('/api/reviews');
+    if (res.ok) {
+      const data = await res.json();
+      if (Array.isArray(data) && data.length > 0) return data;
+    }
+  } catch (err) {
+    console.warn('MongoDB fetchReviews error:', err);
+  }
   return GALLERY_ITEMS;
 };
 
@@ -265,4 +260,3 @@ export const saveLeadArtisanPhoto = (photoUrl) => {
     console.warn('Error saving artisan photo:', e);
   }
 };
-

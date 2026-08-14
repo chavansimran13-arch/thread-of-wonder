@@ -1,12 +1,4 @@
-const SUPABASE_URL = 'https://gkklxexmcixgixnxsbao.supabase.co';
-const SUPABASE_KEY = 'sb_publishable_VH3gE-S4s4xaeOkOoqlOog_stmQgBDu';
-
-const headers = {
-  'apikey': SUPABASE_KEY,
-  'Authorization': `Bearer ${SUPABASE_KEY}`,
-  'Content-Type': 'application/json',
-  'Prefer': 'return=representation'
-};
+import getDatabase from './lib/mongodb.js';
 
 export default async function handler(req, res) {
   res.setHeader('Access-Control-Allow-Credentials', true);
@@ -20,62 +12,63 @@ export default async function handler(req, res) {
   }
 
   try {
+    const db = await getDatabase();
+    const collection = db.collection('products');
+
     if (req.method === 'GET') {
-      const response = await fetch(`${SUPABASE_URL}/rest/v1/products?select=*&order=created_at.desc`, { headers });
-      const data = await response.json();
-      return res.status(200).json(Array.isArray(data) ? data : []);
+      const products = await collection.find({}).sort({ created_at: -1 }).toArray();
+      return res.status(200).json(products);
     }
 
     if (req.method === 'POST') {
       const body = req.body || {};
       const payload = {
+        id: body.id || `tow-p-${Date.now()}`,
         name: body.name || 'Handcrafted Creation',
         category: body.category || 'flower-bouquets',
+        categories: body.categories || [body.category || 'flower-bouquets'],
         price: parseFloat(body.price || 0),
         original_price: body.originalPrice ? parseFloat(body.originalPrice) : null,
         badge: body.badge || 'Artisan Choice',
         images: Array.isArray(body.images) ? body.images : [],
         description: body.description || 'Handcrafted with premium milk cotton yarn.',
         in_stock: body.inStock !== false,
-        rating: body.rating || 5.0
+        inStock: body.inStock !== false,
+        rating: body.rating || 5.0,
+        reviewsCount: body.reviewsCount || 1,
+        created_at: new Date().toISOString()
       };
 
-      const response = await fetch(`${SUPABASE_URL}/rest/v1/products`, {
-        method: 'POST',
-        headers,
-        body: JSON.stringify(payload)
-      });
-      const data = await response.json();
-      return res.status(201).json(Array.isArray(data) ? data : [data]);
+      await collection.updateOne({ id: payload.id }, { $set: payload }, { upsert: true });
+      const products = await collection.find({}).sort({ created_at: -1 }).toArray();
+      return res.status(201).json(products);
     }
 
     if (req.method === 'PUT') {
       const { id } = req.query;
       const body = req.body || {};
-      const targetId = id || body.id;
+      const targetId = String(id || body.id);
 
       if (!targetId) {
         return res.status(400).json({ error: 'Product ID required' });
       }
 
-      const payload = {
+      const updateData = {
         name: body.name,
         category: body.category,
+        categories: body.categories || [body.category],
         price: parseFloat(body.price),
-        original_price: body.originalPrice ? parseFloat(body.originalPrice) : null,
         badge: body.badge,
         images: body.images,
         description: body.description,
-        in_stock: body.inStock !== false
+        in_stock: body.inStock !== false,
+        inStock: body.inStock !== false,
+        updated_at: new Date().toISOString()
       };
 
-      const response = await fetch(`${SUPABASE_URL}/rest/v1/products?id=eq.${encodeURIComponent(targetId)}`, {
-        method: 'PATCH',
-        headers,
-        body: JSON.stringify(payload)
-      });
-      const data = await response.json();
-      return res.status(200).json(Array.isArray(data) ? data : [data]);
+      await collection.updateOne({ id: targetId }, { $set: updateData });
+      const products = await collection.find({}).sort({ created_at: -1 }).toArray();
+      return res.status(200).json(products);
     }
 
     if (req.method === 'DELETE') {
@@ -84,19 +77,14 @@ export default async function handler(req, res) {
         return res.status(400).json({ error: 'Product ID required' });
       }
 
-      await fetch(`${SUPABASE_URL}/rest/v1/products?id=eq.${encodeURIComponent(id)}`, {
-        method: 'DELETE',
-        headers
-      });
-
-      const response = await fetch(`${SUPABASE_URL}/rest/v1/products?select=*&order=created_at.desc`, { headers });
-      const data = await response.json();
-      return res.status(200).json(Array.isArray(data) ? data : []);
+      await collection.deleteOne({ id: String(id) });
+      const products = await collection.find({}).sort({ created_at: -1 }).toArray();
+      return res.status(200).json(products);
     }
 
     return res.status(405).json({ error: 'Method Not Allowed' });
   } catch (err) {
-    console.error('API /api/products error:', err);
+    console.error('API /api/products MongoDB error:', err);
     return res.status(500).json({ error: 'Internal Server Error', details: err.message });
   }
 }
