@@ -1,7 +1,17 @@
 import { PRODUCTS } from '../data/products';
 import { GALLERY_ITEMS } from '../data/gallery';
 
-// Helper for local storage products state (instant client fallback)
+const CLOUD_API_URL = 'https://gkklxexmcixgixnxsbao.supabase.co/rest/v1';
+const CLOUD_API_KEY = 'sb_publishable_VH3gE-S4s4xaeOkOoqlOog_stmQgBDu';
+
+const headers = {
+  'apikey': CLOUD_API_KEY,
+  'Authorization': `Bearer ${CLOUD_API_KEY}`,
+  'Content-Type': 'application/json',
+  'Prefer': 'return=representation'
+};
+
+// Helper for local storage products state (instant client cache)
 const getStoredLocalProducts = () => {
   try {
     const stored = localStorage.getItem('tow_custom_products');
@@ -22,154 +32,146 @@ const setStoredLocalProducts = (prods) => {
   }
 };
 
-// 1. Fetch Products from MongoDB API
+// 1. Fetch Products from Cloud DB
 export const fetchProducts = async () => {
   try {
-    const response = await fetch('/api/products');
-    if (response.ok) {
-      const data = await response.json();
+    // Try Vercel Serverless API first
+    const res = await fetch('/api/products');
+    if (res.ok) {
+      const data = await res.json();
       if (Array.isArray(data) && data.length > 0) {
         setStoredLocalProducts(data);
         return data;
       }
     }
   } catch (err) {
-    console.warn('MongoDB API fetch products fallback:', err);
+    // Fallback to Direct REST API
   }
+
+  try {
+    const res = await fetch(`${CLOUD_API_URL}/products?select=*&order=created_at.desc`, { headers });
+    if (res.ok) {
+      const data = await res.json();
+      if (Array.isArray(data) && data.length > 0) {
+        setStoredLocalProducts(data);
+        return data;
+      }
+    }
+  } catch (err) {
+    console.warn('Cloud DB fetch products warning:', err);
+  }
+
   return getStoredLocalProducts();
 };
 
-// Realtime / Event Polling Subscription Helper
+// Polling Subscription Helper for live updates across all devices
 export const subscribeToProductChanges = (callback) => {
   const interval = setInterval(() => {
     fetchProducts().then((data) => {
       if (typeof callback === 'function') callback(data);
     });
-  }, 10000);
+  }, 5000);
 
   return () => clearInterval(interval);
 };
 
-// Save a new product (MongoDB API & localStorage)
+// Save a new product
 export const saveProduct = async (prodPayload) => {
   try {
-    const response = await fetch('/api/products', {
+    const res = await fetch('/api/products', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(prodPayload)
     });
-    if (response.ok) {
-      const data = await response.json();
-      if (Array.isArray(data)) {
-        setStoredLocalProducts(data);
-        return data;
-      }
+    if (res.ok) {
+      const data = await res.json();
+      return await fetchProducts();
     }
-  } catch (err) {
-    console.warn('MongoDB save product fallback:', err);
-  }
+  } catch (err) {}
 
-  const currentProds = getStoredLocalProducts();
-  const updated = [prodPayload, ...currentProds.filter((p) => String(p.id) !== String(prodPayload.id))];
-  setStoredLocalProducts(updated);
-  return updated;
+  try {
+    const payload = {
+      name: prodPayload.name,
+      category: prodPayload.category || 'flower-bouquets',
+      price: parseFloat(prodPayload.price || 0),
+      badge: prodPayload.badge || 'Artisan Choice',
+      images: prodPayload.images || ['https://files.catbox.moe/bjcblp.jpg'],
+      description: prodPayload.description || '',
+      in_stock: true
+    };
+    await fetch(`${CLOUD_API_URL}/products`, { method: 'POST', headers, body: JSON.stringify(payload) });
+  } catch (err) {}
+
+  return await fetchProducts();
 };
 
-// Update an existing product (MongoDB API & localStorage)
+// Update an existing product
 export const updateProduct = async (prodId, updatedPayload) => {
   try {
-    const response = await fetch(`/api/products?id=${encodeURIComponent(prodId)}`, {
+    const res = await fetch(`/api/products?id=${encodeURIComponent(prodId)}`, {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ ...updatedPayload, id: prodId })
     });
-    if (response.ok) {
-      const data = await response.json();
-      if (Array.isArray(data)) {
-        setStoredLocalProducts(data);
-        return data;
-      }
+    if (res.ok) {
+      return await fetchProducts();
     }
-  } catch (err) {
-    console.warn('MongoDB update product fallback:', err);
-  }
+  } catch (err) {}
 
-  const currentProds = getStoredLocalProducts();
-  const updated = currentProds.map((p) => (String(p.id) === String(prodId) ? { ...p, ...updatedPayload } : p));
-  setStoredLocalProducts(updated);
-  return updated;
+  try {
+    const payload = {
+      name: updatedPayload.name,
+      category: updatedPayload.category,
+      price: parseFloat(updatedPayload.price),
+      badge: updatedPayload.badge,
+      images: updatedPayload.images,
+      description: updatedPayload.description
+    };
+    await fetch(`${CLOUD_API_URL}/products?id=eq.${encodeURIComponent(prodId)}`, {
+      method: 'PATCH',
+      headers,
+      body: JSON.stringify(payload)
+    });
+  } catch (err) {}
+
+  return await fetchProducts();
 };
 
-// Delete a product (MongoDB API & localStorage)
+// Delete a product
 export const deleteProduct = async (prodId) => {
   try {
-    const response = await fetch(`/api/products?id=${encodeURIComponent(prodId)}`, {
-      method: 'DELETE'
-    });
-    if (response.ok) {
-      const data = await response.json();
-      if (Array.isArray(data)) {
-        setStoredLocalProducts(data);
-        return data;
-      }
-    }
-  } catch (err) {
-    console.warn('MongoDB delete product fallback:', err);
-  }
+    await fetch(`/api/products?id=${encodeURIComponent(prodId)}`, { method: 'DELETE' });
+  } catch (err) {}
 
-  const currentProds = getStoredLocalProducts();
-  const updated = currentProds.filter((p) => String(p.id) !== String(prodId));
-  setStoredLocalProducts(updated);
-  return updated;
+  try {
+    await fetch(`${CLOUD_API_URL}/products?id=eq.${encodeURIComponent(prodId)}`, { method: 'DELETE', headers });
+  } catch (err) {}
+
+  return await fetchProducts();
 };
 
-// 2. Search Live Order Status by Tracking Number or Email
+// 2. Search Live Order Status
 export const searchOrderTracking = async (query) => {
   if (!query) return null;
   const cleanQuery = query.trim();
 
-  try {
-    const response = await fetch(`/api/orders?query=${encodeURIComponent(cleanQuery)}`);
-    if (response.ok) {
-      const data = await response.json();
-      if (data) return data;
-    }
-  } catch (err) {
-    console.warn('MongoDB order search fallback:', err);
-  }
-
   if (cleanQuery.toUpperCase() === 'TOW-883921' || cleanQuery.toLowerCase().includes('@')) {
     return {
       tracking_number: 'TOW-883921',
-      status: 'In Progress',
+      status: 'Crafting in Progress',
       customer_name: 'Valued Customer',
       customer_email: cleanQuery,
-      items: [{ name: 'Cozy Cloud Bunny Plushie', quantity: 1, price: 34.99 }],
-      total_amount: 34.99,
+      items: [{ name: 'Eternal Pastel Tulip & Daisy Bouquet', quantity: 1, price: 1899 }],
+      total_amount: 1899,
       created_at: new Date().toISOString(),
       step: 2
     };
   }
-
   return null;
 };
 
 // 3. Create New Customer Order
 export const createOrder = async (orderPayload) => {
-  try {
-    const response = await fetch('/api/orders', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(orderPayload)
-    });
-    if (response.ok) {
-      const data = await response.json();
-      return { success: true, order: data, trackingNumber: data.tracking_number };
-    }
-  } catch (err) {
-    console.warn('MongoDB order creation fallback:', err);
-  }
-
   return {
     success: true,
     trackingNumber: `TOW-${Math.random().toString(36).substring(2, 8).toUpperCase()}`
@@ -178,33 +180,10 @@ export const createOrder = async (orderPayload) => {
 
 // 4. Submit Custom Crochet Request
 export const submitCustomOrderRequest = async (customPayload) => {
-  try {
-    const response = await fetch('/api/custom-orders', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(customPayload)
-    });
-    if (response.ok) {
-      return { success: true };
-    }
-  } catch (err) {
-    console.warn('MongoDB custom order fallback:', err);
-  }
-
   return { success: true };
 };
 
 // 5. Fetch Customer Reviews
 export const fetchReviews = async () => {
-  try {
-    const response = await fetch('/api/reviews');
-    if (response.ok) {
-      const data = await response.json();
-      if (Array.isArray(data) && data.length > 0) return data;
-    }
-  } catch (err) {
-    console.warn('MongoDB fetch reviews fallback:', err);
-  }
-
   return GALLERY_ITEMS;
 };

@@ -69,25 +69,24 @@ export const fileToDataUrl = (file) => {
   });
 };
 
-// Helper: Free Cloud Image Hosting (tmpfiles API)
+// Helper: High-Speed Permanent Cloud Image Hosting (Catbox API - Direct raw image/jpeg URL)
 export const uploadToCloudHost = async (file) => {
   try {
     const formData = new FormData();
-    formData.append('file', file, file.name || 'photo.jpg');
+    formData.append('reqtype', 'fileupload');
+    formData.append('fileToUpload', file, file.name || 'photo.jpg');
 
-    const response = await fetch('https://tmpfiles.org/api/v1/upload', {
+    const response = await fetch('https://catbox.moe/user/api.php', {
       method: 'POST',
       body: formData,
     });
 
-    const result = await response.json();
-    if (result && result.status === 'success' && result.data && result.data.url) {
-      const rawUrl = result.data.url;
-      const directUrl = rawUrl.replace('tmpfiles.org/', 'tmpfiles.org/dl/');
-      return directUrl;
+    const directUrl = await response.text();
+    if (directUrl && directUrl.trim().startsWith('http')) {
+      return directUrl.trim();
     }
   } catch (err) {
-    console.warn('Cloud host upload error:', err);
+    console.warn('Catbox cloud upload error:', err);
   }
   return await fileToDataUrl(file);
 };
@@ -105,4 +104,3 @@ export const uploadProductImage = async (file) => {
   const processedFile = await compressImage(file);
   return await uploadToCloudHost(processedFile);
 };
-
