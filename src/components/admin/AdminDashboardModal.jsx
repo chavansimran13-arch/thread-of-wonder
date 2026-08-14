@@ -1,7 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { X, Package, Palette, Plus, RefreshCw, CheckCircle2, Clock, Truck, ShieldCheck, Tag, Eye, Lock, Upload, Image as ImageIcon, Trash2, Edit3, Camera, Check } from 'lucide-react';
-import { supabase, isSupabaseConfigured } from '../../services/supabase';
 import { fetchProducts, saveProduct, updateProduct, deleteProduct } from '../../services/db';
 import { uploadProductImage } from '../../services/storage';
 import { PRODUCT_CATEGORIES } from '../../data/categories';
@@ -104,12 +103,18 @@ export default function AdminDashboardModal({ isOpen, onClose, initialProductToE
   const loadAdminData = async () => {
     setIsLoading(true);
     try {
-      if (activeTab === 'orders' && isSupabaseConfigured()) {
-        const { data } = await supabase.from('orders').select('*').order('created_at', { ascending: false });
-        setOrders(data || []);
-      } else if (activeTab === 'custom' && isSupabaseConfigured()) {
-        const { data } = await supabase.from('custom_orders').select('*').order('created_at', { ascending: false });
-        setCustomRequests(data || []);
+      if (activeTab === 'orders') {
+        const res = await fetch('/api/orders');
+        if (res.ok) {
+          const data = await res.json();
+          setOrders(data || []);
+        }
+      } else if (activeTab === 'custom') {
+        const res = await fetch('/api/custom-orders');
+        if (res.ok) {
+          const data = await res.json();
+          setCustomRequests(data || []);
+        }
       } else if (activeTab === 'products') {
         const prods = await fetchProducts();
         setProducts(prods || []);

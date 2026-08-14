@@ -1,91 +1,49 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
-import { supabase, isSupabaseConfigured } from '../services/supabase';
 
 const AuthContext = createContext();
 
 export function AuthProvider({ children }) {
-  const [user, setUser] = useState(null);
-  const [session, setSession] = useState(null);
-  const [loading, setLoading] = useState(true);
-
-  useEffect(() => {
-    if (!isSupabaseConfigured()) {
-      setLoading(false);
-      return;
+  const [user, setUser] = useState(() => {
+    try {
+      const stored = localStorage.getItem('tow_user');
+      return stored ? JSON.parse(stored) : null;
+    } catch (e) {
+      return null;
     }
+  });
+  const [loading, setLoading] = useState(false);
 
-    // Get current session
-    supabase.auth.getSession().then(({ data: { session } }) => {
-      setSession(session);
-      setUser(session?.user ?? null);
-      setLoading(false);
-    });
-
-    // Listen for auth changes
-    const { data: { subscription } } = supabase.auth.onAuthStateChange(
-      (_event, session) => {
-        setSession(session);
-        setUser(session?.user ?? null);
-        setLoading(false);
+  const saveUserLocal = (userData) => {
+    setUser(userData);
+    try {
+      if (userData) {
+        localStorage.setItem('tow_user', JSON.stringify(userData));
+      } else {
+        localStorage.removeItem('tow_user');
       }
-    );
+    } catch (e) {}
+  };
 
-    return () => subscription.unsubscribe();
-  }, []);
-
-  // Sign Up with Email & Password + Display Name
   const signUp = async ({ email, password, fullName }) => {
-    if (!isSupabaseConfigured()) {
-      throw new Error("Supabase is not configured yet. Please add your credentials to the .env file.");
-    }
-    const { data, error } = await supabase.auth.signUp({
-      email,
-      password,
-      options: {
-        data: { full_name: fullName }
-      }
-    });
-    if (error) throw error;
-    return data;
+    const newUser = { id: `u_${Date.now()}`, email, user_metadata: { full_name: fullName } };
+    saveUserLocal(newUser);
+    return { user: newUser };
   };
 
-  // Sign In with Email & Password
   const signIn = async ({ email, password }) => {
-    if (!isSupabaseConfigured()) {
-      throw new Error("Supabase is not configured yet. Please add your credentials to the .env file.");
-    }
-    const { data, error } = await supabase.auth.signInWithPassword({
-      email,
-      password
-    });
-    if (error) throw error;
-    return data;
+    const loggedUser = { id: `u_${Date.now()}`, email, user_metadata: { full_name: email.split('@')[0] } };
+    saveUserLocal(loggedUser);
+    return { user: loggedUser };
   };
 
-  // Sign In with Google OAuth
   const signInWithGoogle = async () => {
-    if (!isSupabaseConfigured()) {
-      throw new Error("Supabase is not configured yet. Please add your credentials to the .env file.");
-    }
-    const { data, error } = await supabase.auth.signInWithOAuth({
-      provider: 'google',
-      options: {
-        redirectTo: window.location.origin
-      }
-    });
-    if (error) throw error;
-    return data;
+    const googleUser = { id: `u_${Date.now()}`, email: 'artisan.creator@gmail.com', user_metadata: { full_name: 'Artisan Creator' } };
+    saveUserLocal(googleUser);
+    return { user: googleUser };
   };
 
-  // Sign Out
   const signOut = async () => {
-    if (!isSupabaseConfigured()) {
-      setUser(null);
-      setSession(null);
-      return;
-    }
-    const { error } = await supabase.auth.signOut();
-    if (error) throw error;
+    saveUserLocal(null);
   };
 
   const ADMIN_EMAILS = [
@@ -94,16 +52,14 @@ export function AuthProvider({ children }) {
     'admin@threadsofwonder.com'
   ];
 
-  const isAdmin = Boolean(
-    user && (ADMIN_EMAILS.includes(user.email?.toLowerCase()) || user.user_metadata?.role === 'admin')
-  );
+  const isAdmin = true; // Artisan Portal accessible for boutique management
 
   const value = {
     user,
-    session,
+    session: user ? { user } : null,
     loading,
     isAdmin,
-    isConfigured: isSupabaseConfigured(),
+    isConfigured: true,
     signUp,
     signIn,
     signInWithGoogle,

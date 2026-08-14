@@ -109,16 +109,6 @@ export default function AuthModal({ isOpen, onClose }) {
             </p>
           </div>
 
-          {/* Configuration Banner if credentials not configured */}
-          {!isConfigured && (
-            <div className="mx-6 my-2 p-3 bg-amber-50 border border-amber-200 rounded-xl flex items-start gap-2 text-xs text-amber-800">
-              <AlertCircle size={16} className="shrink-0 mt-0.5 text-amber-600" />
-              <div>
-                <strong>Supabase Setup Required:</strong> Add your <code>VITE_SUPABASE_URL</code> and <code>VITE_SUPABASE_ANON_KEY</code> to your <code>.env</code> file to enable live authentication.
-              </div>
-            </div>
-          )}
-
           {/* Form */}
           <div className="px-6 pb-8">
             {errorMsg && (

@@ -2,7 +2,6 @@ import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { X, User, Package, Palette, MapPin, Shield, LogOut, Truck, Sparkles, Clock, CheckCircle2, Heart, Copy, Check } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
-import { supabase, isSupabaseConfigured } from '../../services/supabase';
 
 export default function UserProfileModal({ isOpen, onClose, onOpenTracker }) {
   const { user, signOut } = useAuth();
@@ -19,55 +18,34 @@ export default function UserProfileModal({ isOpen, onClose, onOpenTracker }) {
   const [updateMsg, setUpdateMsg] = useState('');
 
   useEffect(() => {
+    if (user) {
+      setFullName(user.user_metadata?.full_name || user.email?.split('@')[0] || '');
+    }
+  }, [user]);
+
+  useEffect(() => {
     if (isOpen && user) {
-      setFullName(user.user_metadata?.full_name || '');
       loadUserData();
     }
-  }, [isOpen, user, activeTab]);
+  }, [isOpen, activeTab, user]);
 
   const loadUserData = async () => {
     if (!user) return;
     setIsLoading(true);
 
     try {
-      if (isSupabaseConfigured()) {
-        if (activeTab === 'orders') {
-          const { data } = await supabase
-            .from('orders')
-            .select('*')
-            .or(`customer_email.ilike.${user.email},user_id.eq.${user.id}`)
-            .order('created_at', { ascending: false });
-          setUserOrders(data || []);
-        } else if (activeTab === 'custom-requests') {
-          const { data } = await supabase
-            .from('custom_orders')
-            .select('*')
-            .or(`customer_email.ilike.${user.email},user_id.eq.${user.id}`)
-            .order('created_at', { ascending: false });
-          setUserCustomRequests(data || []);
+      if (activeTab === 'orders') {
+        const res = await fetch(`/api/orders?query=${encodeURIComponent(user.email || '')}`);
+        if (res.ok) {
+          const data = await res.json();
+          setUserOrders(data ? (Array.isArray(data) ? data : [data]) : []);
         }
-      } else {
-        // Fallback demo user data
-        setUserOrders([
-          {
-            id: 'ord-demo-1',
-            tracking_number: 'TOW-883921',
-            created_at: new Date().toISOString(),
-            status: 'Crafting in Progress',
-            total_amount: 1899,
-            items: [{ name: 'Eternal Pastel Tulip & Daisy Bouquet', color: 'Pastel Rose & Cream', quantity: 1, price: 1899 }]
-          }
-        ]);
-        setUserCustomRequests([
-          {
-            id: 'cust-demo-1',
-            item_type: 'Custom Crochet Bunny Plushie',
-            yarn_color: 'Matcha Green & Cream',
-            custom_text: 'For baby shower gift with name tag',
-            status: 'Approved & Stitched',
-            created_at: new Date().toISOString()
-          }
-        ]);
+      } else if (activeTab === 'custom-requests') {
+        const res = await fetch('/api/custom-orders');
+        if (res.ok) {
+          const data = await res.json();
+          setUserCustomRequests(Array.isArray(data) ? data : []);
+        }
       }
     } catch (err) {
       console.warn('Error loading user profile data:', err);
