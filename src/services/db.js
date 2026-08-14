@@ -23,10 +23,35 @@ const setStoredLocalProducts = (prods) => {
   }
 };
 
+const getDeletedProductIds = () => {
+  try {
+    const stored = localStorage.getItem('tow_deleted_products');
+    if (stored) {
+      return new Set(JSON.parse(stored));
+    }
+  } catch (err) {
+    console.warn('Error loading deleted product IDs:', err);
+  }
+  return new Set();
+};
+
+const addDeletedProductId = (id) => {
+  try {
+    const set = getDeletedProductIds();
+    set.add(String(id));
+    localStorage.setItem('tow_deleted_products', JSON.stringify(Array.from(set)));
+  } catch (err) {
+    console.warn('Error saving deleted product ID:', err);
+  }
+};
+
 // 1. Fetch Products
 export const fetchProducts = async () => {
+  const localProds = getStoredLocalProducts();
+  const deletedIds = getDeletedProductIds();
+
   if (!isSupabaseConfigured()) {
-    return getStoredLocalProducts();
+    return localProds.filter((p) => !deletedIds.has(String(p.id)));
   }
   try {
     const { data, error } = await supabase
@@ -34,35 +59,58 @@ export const fetchProducts = async () => {
       .select('*')
       .order('created_at', { ascending: false });
 
-    if (error || !data) {
-      return getStoredLocalProducts();
-    }
+    let baseList = data && !error && data.length > 0 ? data : PRODUCTS;
 
-    // Sync local storage with fresh database state and return Supabase records directly
-    setStoredLocalProducts(data);
-    return data;
+    // Filter out deleted items
+    baseList = baseList.filter((p) => !deletedIds.has(String(p.id)));
+
+    // Merge local updates/additions
+    const localMap = new Map(localProds.map((lp) => [String(lp.id), lp]));
+    const mergedMap = new Map();
+
+    baseList.forEach((sbProd) => {
+      const localCopy = localMap.get(String(sbProd.id));
+      if (localCopy) {
+        mergedMap.set(String(sbProd.id), { ...sbProd, ...localCopy });
+      } else {
+        mergedMap.set(String(sbProd.id), sbProd);
+      }
+    });
+
+    // Add any newly created local items that aren't in Supabase yet
+    localProds.forEach((lp) => {
+      if (!deletedIds.has(String(lp.id)) && !mergedMap.has(String(lp.id))) {
+        mergedMap.set(String(lp.id), lp);
+      }
+    });
+
+    const finalResult = Array.from(mergedMap.values());
+    setStoredLocalProducts(finalResult);
+    return finalResult;
   } catch (err) {
     console.warn('Supabase fetch products error, using fallback data:', err);
-    return getStoredLocalProducts();
+    return localProds.filter((p) => !deletedIds.has(String(p.id)));
   }
 };
 
 // Save a new product (Supabase & localStorage)
 export const saveProduct = async (prodPayload) => {
+  const created = { ...prodPayload, id: prodPayload.id || `tow-p-${Date.now()}` };
+
   if (isSupabaseConfigured()) {
     try {
-      const { error } = await supabase.from('products').insert([prodPayload]);
+      const { error } = await supabase.from('products').insert([created]);
       if (error) {
         console.warn('Supabase save product RLS/DB warning:', error.message);
       }
     } catch (err) {
       console.warn('Supabase save product error:', err);
     }
-  } else {
-    const currentProds = getStoredLocalProducts();
-    const updated = [prodPayload, ...currentProds];
-    setStoredLocalProducts(updated);
   }
+
+  const currentProds = getStoredLocalProducts();
+  const updated = [created, ...currentProds.filter((p) => String(p.id) !== String(created.id))];
+  setStoredLocalProducts(updated);
 
   return await fetchProducts();
 };
@@ -78,17 +126,25 @@ export const updateProduct = async (prodId, updatedPayload) => {
     } catch (err) {
       console.warn('Supabase update product exception:', err);
     }
-  } else {
-    const currentProds = getStoredLocalProducts();
-    const updated = currentProds.map((p) => (String(p.id) === String(prodId) ? { ...p, ...updatedPayload } : p));
-    setStoredLocalProducts(updated);
   }
+
+  const currentProds = getStoredLocalProducts();
+  const exists = currentProds.some((p) => String(p.id) === String(prodId));
+  let updated;
+  if (exists) {
+    updated = currentProds.map((p) => (String(p.id) === String(prodId) ? { ...p, ...updatedPayload } : p));
+  } else {
+    updated = [{ id: prodId, ...updatedPayload }, ...currentProds];
+  }
+  setStoredLocalProducts(updated);
 
   return await fetchProducts();
 };
 
 // Delete a product
 export const deleteProduct = async (prodId) => {
+  addDeletedProductId(prodId);
+
   if (isSupabaseConfigured()) {
     try {
       const { error } = await supabase.from('products').delete().eq('id', prodId);
@@ -98,11 +154,11 @@ export const deleteProduct = async (prodId) => {
     } catch (err) {
       console.warn('Supabase delete product exception:', err);
     }
-  } else {
-    const currentProds = getStoredLocalProducts();
-    const updated = currentProds.filter((p) => String(p.id) !== String(prodId));
-    setStoredLocalProducts(updated);
   }
+
+  const currentProds = getStoredLocalProducts();
+  const updated = currentProds.filter((p) => String(p.id) !== String(prodId));
+  setStoredLocalProducts(updated);
 
   return await fetchProducts();
 };
