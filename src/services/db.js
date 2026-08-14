@@ -187,3 +187,26 @@ export const submitCustomOrderRequest = async (customPayload) => {
 export const fetchReviews = async () => {
   return GALLERY_ITEMS;
 };
+
+// 6. Lead Artisan Photo Settings
+export const DEFAULT_LEAD_ARTISAN_PHOTO = 'https://images.unsplash.com/photo-1584992236310-6edddc08acff?auto=format&fit=crop&w=900&q=80';
+
+export const getLeadArtisanPhoto = () => {
+  try {
+    const stored = localStorage.getItem('tow_lead_artisan_photo');
+    if (stored) return stored;
+  } catch (e) {
+    console.warn('Error reading artisan photo:', e);
+  }
+  return DEFAULT_LEAD_ARTISAN_PHOTO;
+};
+
+export const saveLeadArtisanPhoto = (photoUrl) => {
+  try {
+    localStorage.setItem('tow_lead_artisan_photo', photoUrl);
+    window.dispatchEvent(new CustomEvent('artisanPhotoUpdated', { detail: photoUrl }));
+  } catch (e) {
+    console.warn('Error saving artisan photo:', e);
+  }
+};
+

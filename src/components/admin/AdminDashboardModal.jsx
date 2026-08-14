@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { X, Package, Palette, Plus, RefreshCw, CheckCircle2, Clock, Truck, ShieldCheck, Tag, Eye, Lock, Upload, Image as ImageIcon, Trash2, Edit3, Camera, Check } from 'lucide-react';
-import { fetchProducts, saveProduct, updateProduct, deleteProduct } from '../../services/db';
+import { fetchProducts, saveProduct, updateProduct, deleteProduct, getLeadArtisanPhoto, saveLeadArtisanPhoto, DEFAULT_LEAD_ARTISAN_PHOTO } from '../../services/db';
 import { uploadProductImage } from '../../services/storage';
 import { PRODUCT_CATEGORIES } from '../../data/categories';
 import { useAuth } from '../../context/AuthContext';
@@ -35,6 +35,45 @@ export default function AdminDashboardModal({ isOpen, onClose, initialProductToE
   const [editPreview, setEditPreview] = useState('');
 
   const [prodSuccess, setProdSuccess] = useState('');
+
+  // Lead Artisan Photo state
+  const [artisanPhotoUrl, setArtisanPhotoUrl] = useState(getLeadArtisanPhoto());
+  const [artisanPhotoFile, setArtisanPhotoFile] = useState(null);
+  const [artisanPhotoPreview, setArtisanPhotoPreview] = useState('');
+  const [isArtisanUploading, setIsArtisanUploading] = useState(false);
+  const [artisanSuccess, setArtisanSuccess] = useState('');
+
+  const handleArtisanPhotoFileChange = (e) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      setArtisanPhotoFile(file);
+      setArtisanPhotoPreview(URL.createObjectURL(file));
+    }
+  };
+
+  const handleSaveArtisanPhoto = async (e) => {
+    if (e && e.preventDefault) e.preventDefault();
+    setIsArtisanUploading(true);
+    let finalUrl = artisanPhotoPreview || artisanPhotoUrl;
+
+    if (artisanPhotoFile) {
+      const uploadedUrl = await uploadProductImage(artisanPhotoFile);
+      if (uploadedUrl) {
+        finalUrl = uploadedUrl;
+      }
+    }
+
+    if (finalUrl) {
+      saveLeadArtisanPhoto(finalUrl);
+      setArtisanPhotoUrl(finalUrl);
+      setArtisanPhotoFile(null);
+      setArtisanPhotoPreview('');
+      setArtisanSuccess('Lead Artisan Photo updated successfully across the site!');
+      setTimeout(() => setArtisanSuccess(''), 4000);
+    }
+    setIsArtisanUploading(false);
+  };
+
 
   const validCategories = PRODUCT_CATEGORIES.filter((c) => c.id !== 'all');
 
@@ -397,6 +436,18 @@ export default function AdminDashboardModal({ isOpen, onClose, initialProductToE
             >
               <Plus size={16} />
               <span>Add / Manage Products</span>
+            </button>
+
+            <button
+              onClick={() => setActiveTab('artisan')}
+              className={`flex items-center space-x-2 py-3 px-5 text-sm font-bold border-b-2 transition-all ${
+                activeTab === 'artisan'
+                  ? 'border-[#D96B84] text-[#D96B84]'
+                  : 'border-transparent text-[#8C7A75] hover:text-[#3A2E2B]'
+              }`}
+            >
+              <Camera size={16} />
+              <span>Lead Artisan Photo</span>
             </button>
           </div>
 
@@ -922,6 +973,112 @@ export default function AdminDashboardModal({ isOpen, onClose, initialProductToE
                           })}
                       </div>
                     </div>
+                  </div>
+                )}
+
+                {/* TAB 4: LEAD ARTISAN PHOTO */}
+                {activeTab === 'artisan' && (
+                  <div className="space-y-6 bg-white p-6 rounded-3xl border border-[#F3E8DE] shadow-xs">
+                    {artisanSuccess && (
+                      <div className="p-4 bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-semibold rounded-2xl flex items-center gap-2 shadow-xs">
+                        <CheckCircle2 size={18} className="text-emerald-600 shrink-0" />
+                        <span>{artisanSuccess}</span>
+                      </div>
+                    )}
+
+                    <div className="flex items-center justify-between border-b border-[#FEBBCC]/20 pb-3">
+                      <div>
+                        <h4 className="font-serif font-bold text-base text-[#3A2E2B] flex items-center gap-2">
+                          <Camera size={18} className="text-[#D96B84]" />
+                          Lead Artisan & Founder Photo
+                        </h4>
+                        <p className="text-xs text-[#8C7A75] mt-0.5">
+                          This photo is featured prominently on the homepage under "Behind Every Stitch"
+                        </p>
+                      </div>
+                    </div>
+
+                    <form onSubmit={handleSaveArtisanPhoto} className="space-y-5">
+                      <div className="flex flex-col sm:flex-row items-center gap-6 p-4 bg-[#FFFDF9] rounded-2xl border border-[#F3E8DE]">
+                        <div className="relative shrink-0">
+                          <img
+                            src={artisanPhotoPreview || artisanPhotoUrl}
+                            alt="Lead Artisan Preview"
+                            className="w-28 h-36 object-cover rounded-2xl border-4 border-white shadow-md transform -rotate-1"
+                          />
+                          <span className="absolute -bottom-2 -right-2 bg-[#FFEECC] text-[#D96B84] text-[10px] font-bold px-2 py-0.5 rounded-full shadow-xs border border-[#FEBBCC]">
+                            Live Preview
+                          </span>
+                        </div>
+
+                        <div className="flex-1 space-y-3 w-full">
+                          <div>
+                            <label className="block text-xs font-bold text-[#3A2E2B] mb-1.5">
+                              Upload Photo File from Computer / PC
+                            </label>
+                            <label className="cursor-pointer flex items-center justify-center gap-2 p-3 bg-white border border-dashed border-[#D96B84] rounded-xl hover:bg-[#FFF5F7] transition-all text-xs font-bold text-[#D96B84]">
+                              <Upload size={16} />
+                              {artisanPhotoFile ? artisanPhotoFile.name : 'Choose Photo File...'}
+                              <input
+                                type="file"
+                                accept="image/*"
+                                onChange={handleArtisanPhotoFileChange}
+                                className="hidden"
+                              />
+                            </label>
+                          </div>
+
+                          <div>
+                            <label className="block text-xs font-bold text-[#3A2E2B] mb-1">
+                              Or Enter Direct Image URL
+                            </label>
+                            <input
+                              type="url"
+                              placeholder="https://images.unsplash.com/... or https://..."
+                              value={artisanPhotoPreview || artisanPhotoUrl}
+                              onChange={(e) => {
+                                setArtisanPhotoPreview(e.target.value);
+                                setArtisanPhotoUrl(e.target.value);
+                              }}
+                              className="w-full p-2.5 bg-white border border-[#E8DCD5] rounded-xl text-xs text-[#3A2E2B] focus:border-[#D96B84] focus:outline-none"
+                            />
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="flex items-center justify-between pt-3 border-t border-[#FEBBCC]/20">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            saveLeadArtisanPhoto(DEFAULT_LEAD_ARTISAN_PHOTO);
+                            setArtisanPhotoUrl(DEFAULT_LEAD_ARTISAN_PHOTO);
+                            setArtisanPhotoPreview('');
+                            setArtisanPhotoFile(null);
+                            setArtisanSuccess('Reset to default photo!');
+                            setTimeout(() => setArtisanSuccess(''), 3000);
+                          }}
+                          className="text-xs font-bold text-[#8C7A75] hover:text-[#D96B84] transition-colors cursor-pointer"
+                        >
+                          Reset to Default
+                        </button>
+
+                        <button
+                          type="submit"
+                          disabled={isArtisanUploading}
+                          className="px-6 py-3 bg-[#D96B84] hover:bg-[#C25870] text-white font-bold text-xs rounded-xl shadow-md flex items-center gap-2 transition-all cursor-pointer"
+                        >
+                          {isArtisanUploading ? (
+                            <>
+                              <RefreshCw size={14} className="animate-spin" /> Uploading Photo...
+                            </>
+                          ) : (
+                            <>
+                              <CheckCircle2 size={15} /> Save & Apply Artisan Photo
+                            </>
+                          )}
+                        </button>
+                      </div>
+                    </form>
                   </div>
                 )}
 
