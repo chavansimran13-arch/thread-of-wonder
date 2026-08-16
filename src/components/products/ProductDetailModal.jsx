@@ -18,6 +18,8 @@ export default function ProductDetailModal({ product, onClose, onEditProduct }) 
 
   if (!product) return null;
 
+  const images = Array.isArray(product.images) && product.images.length > 0 ? product.images : [];
+  const selectedImage = images[activeImageIndex] || images[0] || '';
   const isLiked = wishlist.some((item) => item.id === product.id);
 
   return (
@@ -49,9 +51,9 @@ export default function ProductDetailModal({ product, onClose, onEditProduct }) 
           </div>
 
           {/* Thumbnail Strip */}
-          {product.images.length > 1 && (
+          {images.length > 1 && (
             <div className="flex space-x-3 overflow-x-auto pb-2">
-              {product.images.map((img, idx) => (
+              {images.map((img, idx) => (
                 <button
                   key={idx}
                   onClick={() => setActiveImageIndex(idx)}
