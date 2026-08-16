@@ -38,25 +38,39 @@ export default function Shop({ initialCategory = 'all', onQuickView, onEditProdu
     };
   }, []);
 
-  // Flexible category and price matching logic
+  // Exact category and multi-category array matching logic
   let filtered = productsList.filter((p) => {
     const pCat = (p.category || '').toLowerCase();
     const sCat = (selectedCategory || 'all').toLowerCase();
     
     let matchCategory = sCat === 'all';
     if (!matchCategory) {
-      if (pCat === sCat) {
-        matchCategory = true;
-      } else if (
-        (sCat.includes('plush') && pCat.includes('plush')) ||
-        (sCat.includes('flower') && pCat.includes('flower')) ||
-        (sCat.includes('charm') && pCat.includes('charm')) ||
-        (sCat.includes('box') && pCat.includes('box')) ||
-        (sCat.includes('bookmark') && pCat.includes('bookmark')) ||
-        (sCat.includes('hair') && pCat.includes('hair')) ||
-        (sCat.includes('keychain') && pCat.includes('keychain'))
-      ) {
-        matchCategory = true;
+      const prodCats = Array.isArray(p.categories) && p.categories.length > 0
+        ? p.categories.map(c => String(c).toLowerCase())
+        : [pCat];
+
+      matchCategory = prodCats.includes(sCat) || pCat === sCat;
+
+      if (!matchCategory) {
+        if (sCat === 'flower-bouquets') {
+          matchCategory = prodCats.some(c => c === 'flower-bouquets' || c.includes('bouquet'));
+        } else if (sCat === 'flowers') {
+          matchCategory = prodCats.some(c => c === 'flowers' || c === 'flower' || c === 'single-flower');
+        } else if (sCat === 'mini-plushies') {
+          matchCategory = prodCats.some(c => c.includes('plush'));
+        } else if (sCat === 'hair-accessories') {
+          matchCategory = prodCats.some(c => c.includes('hair') || c.includes('clip'));
+        } else if (sCat === 'charms') {
+          matchCategory = prodCats.some(c => c.includes('charm'));
+        } else if (sCat === 'keychains') {
+          matchCategory = prodCats.some(c => c.includes('keychain') || c.includes('key'));
+        } else if (sCat === 'bookmarks') {
+          matchCategory = prodCats.some(c => c.includes('bookmark'));
+        } else if (sCat === 'gift-boxes') {
+          matchCategory = prodCats.some(c => c.includes('gift') || c.includes('box'));
+        } else if (sCat === 'custom-orders') {
+          matchCategory = prodCats.some(c => c.includes('custom'));
+        }
       }
     }
     
@@ -70,11 +84,6 @@ export default function Shop({ initialCategory = 'all', onQuickView, onEditProdu
     
     return matchCategory && matchSearch && matchPrice;
   });
-
-  // Fallback to all products if specific subcategory has zero items
-  if (filtered.length === 0 && selectedCategory !== 'all' && !searchQuery) {
-    filtered = productsList;
-  }
 
 
   // Sort logic

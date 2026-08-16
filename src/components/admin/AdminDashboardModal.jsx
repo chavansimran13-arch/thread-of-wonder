@@ -619,9 +619,9 @@ export default function AdminDashboardModal({ isOpen, onClose, initialProductToE
 
                               <div className="space-y-1.5">
                                 <label className="block text-xs font-bold text-[#3A2E2B] flex items-center justify-between">
-                                  <span>Categories (Select Multiple) *</span>
-                                  <span className="text-[11px] text-[#D96B84] font-semibold bg-[#FFF5F7] px-2.5 py-0.5 rounded-full">
-                                    {(editingProd?.categories || (editingProd?.category ? [editingProd.category] : ['flower-bouquets'])).length} Selected
+                                  <span>Select Category Tag(s) *</span>
+                                  <span className="text-[11px] text-[#D96B84] font-semibold bg-[#FFF5F7] px-2.5 py-0.5 rounded-full border border-[#FEBBCC]">
+                                    {((editingProd?.categories && editingProd.categories.length > 0) ? editingProd.categories : (editingProd?.category ? [editingProd.category] : [])).length} Selected
                                   </span>
                                 </label>
                                 <div className="flex flex-wrap gap-1.5 p-2.5 bg-white border border-[#E8DCD5] rounded-2xl max-h-36 overflow-y-auto">
@@ -793,9 +793,9 @@ export default function AdminDashboardModal({ isOpen, onClose, initialProductToE
 
                         <div className="space-y-1.5">
                           <label className="block text-xs font-bold text-[#3A2E2B] flex items-center justify-between">
-                            <span>Assign Categories (Select Multiple) *</span>
-                            <span className="text-[11px] text-[#D96B84] font-semibold bg-[#FFF5F7] px-2.5 py-0.5 rounded-full">
-                              {(newProd?.categories || (newProd?.category ? [newProd.category] : ['flower-bouquets'])).length} Selected
+                            <span>Assign Category Tag(s) *</span>
+                            <span className="text-[11px] text-[#D96B84] font-semibold bg-[#FFF5F7] px-2.5 py-0.5 rounded-full border border-[#FEBBCC]">
+                              {((newProd?.categories && newProd.categories.length > 0) ? newProd.categories : (newProd?.category ? [newProd.category] : [])).length} Selected
                             </span>
                           </label>
                           <div className="flex flex-wrap gap-1.5 p-2.5 bg-[#FFFDF9] border border-[#E8DCD5] rounded-2xl max-h-36 overflow-y-auto">
