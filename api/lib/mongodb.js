@@ -1,6 +1,6 @@
 import { MongoClient } from 'mongodb';
 
-const uri = process.env.MONGODB_URI || 'mongodb+srv://tow_user:tow_secure_pass_2026@cluster0.tow.mongodb.net/thread_of_wonder?retryWrites=true&w=majority';
+const uri = process.env.MONGODB_URI || 'mongodb+srv://adityaghune007_db_user:whfkA6bjkgCzDitf@cluster0.ekyxkrs.mongodb.net/thread_of_wonder?retryWrites=true&w=majority&appName=Cluster0';
 const options = {};
 
 let client;
