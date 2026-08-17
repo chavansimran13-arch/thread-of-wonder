@@ -17,10 +17,13 @@ export default function AdminDashboardModal({ isOpen, onClose, initialProductToE
   const [catalogSearch, setCatalogSearch] = useState('');
 
   // New Product Form state
+  // New Product Form state
   const [newProd, setNewProd] = useState({
     name: '',
     categories: ['flower-bouquets'],
     category: 'flower-bouquets',
+    originalPrice: '',
+    discountPercent: '',
     price: '',
     badge: 'Artisan Pick',
     image: '',
@@ -35,6 +38,100 @@ export default function AdminDashboardModal({ isOpen, onClose, initialProductToE
   const [editPreview, setEditPreview] = useState('');
 
   const [prodSuccess, setProdSuccess] = useState('');
+
+  // Price calculator helpers for New Product Form
+  const handleNewProdActualPriceChange = (val) => {
+    const orig = val;
+    const disc = newProd.discountPercent;
+    let computedPrice = newProd.price;
+    if (orig !== '' && disc !== '' && !isNaN(disc)) {
+      computedPrice = Math.max(0, Math.round(Number(orig) * (1 - Number(disc) / 100)));
+    } else if (orig !== '' && (!newProd.price || newProd.discountPercent === '0')) {
+      computedPrice = orig;
+    }
+    setNewProd({
+      ...newProd,
+      originalPrice: orig,
+      price: computedPrice
+    });
+  };
+
+  const handleNewProdDiscountChange = (val) => {
+    const disc = val;
+    const orig = newProd.originalPrice || newProd.price;
+    let computedPrice = newProd.price;
+    if (orig !== '' && disc !== '' && !isNaN(disc)) {
+      computedPrice = Math.max(0, Math.round(Number(orig) * (1 - Number(disc) / 100)));
+    }
+    setNewProd({
+      ...newProd,
+      originalPrice: orig || computedPrice,
+      discountPercent: disc,
+      price: computedPrice
+    });
+  };
+
+  const handleNewProdSellingPriceChange = (val) => {
+    const sell = val;
+    const orig = newProd.originalPrice;
+    let computedDisc = newProd.discountPercent;
+    if (orig && Number(orig) > Number(sell) && Number(orig) > 0) {
+      computedDisc = Math.round(((Number(orig) - Number(sell)) / Number(orig)) * 100);
+    }
+    setNewProd({
+      ...newProd,
+      price: sell,
+      discountPercent: computedDisc
+    });
+  };
+
+  const handleEditProdActualPriceChange = (val) => {
+    if (!editingProd) return;
+    const orig = val;
+    const disc = editingProd.discountPercent !== undefined ? editingProd.discountPercent : 0;
+    let computedPrice = editingProd.price;
+    if (orig !== '' && disc !== '' && !isNaN(disc)) {
+      computedPrice = Math.max(0, Math.round(Number(orig) * (1 - Number(disc) / 100)));
+    } else if (orig !== '' && (!editingProd.price || disc === 0)) {
+      computedPrice = orig;
+    }
+    setEditingProd({
+      ...editingProd,
+      originalPrice: orig,
+      price: computedPrice
+    });
+  };
+
+  const handleEditProdDiscountChange = (val) => {
+    if (!editingProd) return;
+    const disc = val;
+    const orig = editingProd.originalPrice || editingProd.price;
+    let computedPrice = editingProd.price;
+    if (orig !== '' && disc !== '' && !isNaN(disc)) {
+      computedPrice = Math.max(0, Math.round(Number(orig) * (1 - Number(disc) / 100)));
+    }
+    setEditingProd({
+      ...editingProd,
+      originalPrice: orig || computedPrice,
+      discountPercent: disc,
+      price: computedPrice
+    });
+  };
+
+  const handleEditProdSellingPriceChange = (val) => {
+    if (!editingProd) return;
+    const sell = val;
+    const orig = editingProd.originalPrice;
+    let computedDisc = editingProd.discountPercent;
+    if (orig && Number(orig) > Number(sell) && Number(orig) > 0) {
+      computedDisc = Math.round(((Number(orig) - Number(sell)) / Number(orig)) * 100);
+    }
+    setEditingProd({
+      ...editingProd,
+      price: sell,
+      discountPercent: computedDisc
+    });
+  };
 
   // Lead Artisan Photo state
   const [artisanPhotoUrl, setArtisanPhotoUrl] = useState(getLeadArtisanPhoto());
@@ -120,8 +217,14 @@ export default function AdminDashboardModal({ isOpen, onClose, initialProductToE
         const initCats = Array.isArray(initialProductToEdit.categories) && initialProductToEdit.categories.length > 0
           ? initialProductToEdit.categories
           : [initialProductToEdit.category || 'flower-bouquets'];
+        const orig = initialProductToEdit.originalPrice || initialProductToEdit.original_price || initialProductToEdit.price || '';
+        const sell = initialProductToEdit.price || '';
+        const disc = (orig && sell && Number(orig) > Number(sell)) ? Math.round(((Number(orig) - Number(sell)) / Number(orig)) * 100) : 0;
         setEditingProd({
           ...initialProductToEdit,
+          originalPrice: orig,
+          discountPercent: disc,
+          price: sell,
           categories: initCats,
           category: initCats[0]
         });
@@ -238,13 +341,17 @@ export default function AdminDashboardModal({ isOpen, onClose, initialProductToE
       }
 
       const cats = newProd.categories && newProd.categories.length > 0 ? newProd.categories : [newProd.category || 'flower-bouquets'];
+      const sellingPriceVal = parseFloat(newProd.price || 0);
+      const actualPriceVal = newProd.originalPrice ? parseFloat(newProd.originalPrice) : sellingPriceVal;
 
       const prodPayload = {
         id: `tow-p-${Date.now()}`,
         name: newProd.name,
         categories: cats,
         category: cats[0],
-        price: parseFloat(newProd.price),
+        price: sellingPriceVal,
+        original_price: actualPriceVal,
+        originalPrice: actualPriceVal,
         badge: newProd.badge || 'Artisan Pick',
         images: [finalImageUrl],
         description: newProd.description || 'Handcrafted with premium milk cotton yarn.',
@@ -259,7 +366,7 @@ export default function AdminDashboardModal({ isOpen, onClose, initialProductToE
         setProducts(saved);
       }
       setProdSuccess(`Added "${newProd.name}" under ${cats.map(id => validCategories.find(c => c.id === id)?.name || id).join(', ')}!`);
-      setNewProd({ name: '', categories: ['flower-bouquets'], category: 'flower-bouquets', price: '', badge: 'Artisan Pick', image: '', description: '' });
+      setNewProd({ name: '', categories: ['flower-bouquets'], category: 'flower-bouquets', originalPrice: '', discountPercent: '', price: '', badge: 'Artisan Pick', image: '', description: '' });
       setSelectedFile(null);
       setImagePreview('');
       setTimeout(() => setProdSuccess(''), 4000);
@@ -293,13 +400,16 @@ export default function AdminDashboardModal({ isOpen, onClose, initialProductToE
         ? editingProd.categories
         : [editingProd.category || 'flower-bouquets'];
 
+      const sellingPriceVal = parseFloat(editingProd.price || 0);
+      const actualPriceVal = editingProd.originalPrice ? parseFloat(editingProd.originalPrice) : sellingPriceVal;
+
       const updatedPayload = {
         name: editingProd.name,
         categories: editCats,
         category: editCats[0],
-        price: parseFloat(editingProd.price),
-        original_price: editingProd.originalPrice ? parseFloat(editingProd.originalPrice) : null,
-        originalPrice: editingProd.originalPrice ? parseFloat(editingProd.originalPrice) : null,
+        price: sellingPriceVal,
+        original_price: actualPriceVal,
+        originalPrice: actualPriceVal,
         badge: editingProd.badge || 'Artisan Pick',
         images: [finalImageUrl],
         description: editingProd.description || '',
@@ -591,26 +701,63 @@ export default function AdminDashboardModal({ isOpen, onClose, initialProductToE
                           </div>
 
                           <form onSubmit={handleUpdateProductSubmit} className="space-y-4">
-                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                              <div>
-                                <label className="block text-xs font-semibold text-[#5A4B46] mb-1">Product Title *</label>
-                                <input
-                                  type="text"
-                                  required
-                                  value={editingProd.name}
-                                  onChange={(e) => setEditingProd({ ...editingProd, name: e.target.value })}
-                                  className="w-full p-2.5 bg-white border border-[#E8DCD5] rounded-xl text-sm text-[#3A2E2B] focus:border-[#D96B84] focus:outline-none"
-                                />
+                            <div>
+                              <label className="block text-xs font-semibold text-[#5A4B46] mb-1">Product Title *</label>
+                              <input
+                                type="text"
+                                required
+                                value={editingProd.name}
+                                onChange={(e) => setEditingProd({ ...editingProd, name: e.target.value })}
+                                className="w-full p-2.5 bg-white border border-[#E8DCD5] rounded-xl text-sm text-[#3A2E2B] focus:border-[#D96B84] focus:outline-none"
+                              />
+                            </div>
+
+                            {/* Pricing & Discount Calculator */}
+                            <div className="p-3.5 bg-[#FFFDF9] rounded-2xl border border-[#F3E8DE] space-y-2.5">
+                              <div className="flex items-center justify-between">
+                                <label className="text-xs font-bold text-[#3A2E2B]">Pricing & Discount</label>
+                                {editingProd.originalPrice && editingProd.price && (
+                                  <span className="text-[11px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">
+                                    Selling Price: ₹{editingProd.price} {editingProd.discountPercent > 0 ? `(${editingProd.discountPercent}% OFF)` : ''}
+                                  </span>
+                                )}
                               </div>
-                              <div>
-                                <label className="block text-xs font-semibold text-[#5A4B46] mb-1">Price (₹) *</label>
-                                <input
-                                  type="number"
-                                  required
-                                  value={editingProd.price}
-                                  onChange={(e) => setEditingProd({ ...editingProd, price: e.target.value })}
-                                  className="w-full p-2.5 bg-white border border-[#E8DCD5] rounded-xl text-sm text-[#3A2E2B] focus:border-[#D96B84] focus:outline-none"
-                                />
+                              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                                <div>
+                                  <label className="block text-[11px] font-semibold text-[#5A4B46] mb-1">Actual MRP (₹)</label>
+                                  <input
+                                    type="number"
+                                    placeholder="e.g. 2299"
+                                    value={editingProd.originalPrice || ''}
+                                    onChange={(e) => handleEditProdActualPriceChange(e.target.value)}
+                                    className="w-full p-2 bg-white border border-[#E8DCD5] rounded-xl text-xs text-[#3A2E2B] focus:border-[#D96B84] focus:outline-none"
+                                  />
+                                </div>
+
+                                <div>
+                                  <label className="block text-[11px] font-semibold text-[#5A4B46] mb-1">Discount (%)</label>
+                                  <input
+                                    type="number"
+                                    min="0"
+                                    max="99"
+                                    placeholder="e.g. 20"
+                                    value={editingProd.discountPercent !== undefined ? editingProd.discountPercent : ''}
+                                    onChange={(e) => handleEditProdDiscountChange(e.target.value)}
+                                    className="w-full p-2 bg-white border border-[#E8DCD5] rounded-xl text-xs text-[#3A2E2B] focus:border-[#D96B84] focus:outline-none"
+                                  />
+                                </div>
+
+                                <div>
+                                  <label className="block text-[11px] font-bold text-[#D96B84] mb-1">Selling Price (₹) *</label>
+                                  <input
+                                    type="number"
+                                    required
+                                    placeholder="e.g. 1899"
+                                    value={editingProd.price || ''}
+                                    onChange={(e) => handleEditProdSellingPriceChange(e.target.value)}
+                                    className="w-full p-2 bg-white border-2 border-[#FEBBCC] rounded-xl text-xs font-bold text-[#D96B84] focus:border-[#D96B84] focus:outline-none"
+                                  />
+                                </div>
                               </div>
                             </div>
 
@@ -761,29 +908,64 @@ export default function AdminDashboardModal({ isOpen, onClose, initialProductToE
                         </span>
                       </div>
 
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                        <div>
-                          <label className="block text-xs font-semibold text-[#5A4B46] mb-1">Product Title *</label>
-                          <input
-                            type="text"
-                            required
-                            placeholder="e.g. Pink Daisy Bouquet"
-                            value={newProd.name}
-                            onChange={(e) => setNewProd({ ...newProd, name: e.target.value })}
-                            className="w-full p-2.5 bg-[#FFFDF9] border border-[#E8DCD5] rounded-xl text-sm text-[#3A2E2B] focus:border-[#D96B84] focus:outline-none"
-                          />
-                        </div>
+                      <div>
+                        <label className="block text-xs font-semibold text-[#5A4B46] mb-1">Product Title *</label>
+                        <input
+                          type="text"
+                          required
+                          placeholder="e.g. Pink Daisy Bouquet"
+                          value={newProd.name}
+                          onChange={(e) => setNewProd({ ...newProd, name: e.target.value })}
+                          className="w-full p-2.5 bg-[#FFFDF9] border border-[#E8DCD5] rounded-xl text-sm text-[#3A2E2B] focus:border-[#D96B84] focus:outline-none"
+                        />
+                      </div>
 
-                        <div>
-                          <label className="block text-xs font-semibold text-[#5A4B46] mb-1">Price (₹) *</label>
-                          <input
-                            type="number"
-                            required
-                            placeholder="1299"
-                            value={newProd.price}
-                            onChange={(e) => setNewProd({ ...newProd, price: e.target.value })}
-                            className="w-full p-2.5 bg-[#FFFDF9] border border-[#E8DCD5] rounded-xl text-sm text-[#3A2E2B] focus:border-[#D96B84] focus:outline-none"
-                          />
+                      {/* Pricing & Discount Calculator */}
+                      <div className="p-3.5 bg-[#FFFDF9] rounded-2xl border border-[#F3E8DE] space-y-2.5">
+                        <div className="flex items-center justify-between">
+                          <label className="text-xs font-bold text-[#3A2E2B]">Pricing & Discount Calculator</label>
+                          {newProd.originalPrice && newProd.price && (
+                            <span className="text-[11px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">
+                              Calculated Price: ₹{newProd.price} {newProd.discountPercent > 0 ? `(${newProd.discountPercent}% OFF)` : ''}
+                            </span>
+                          )}
+                        </div>
+                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                          <div>
+                            <label className="block text-[11px] font-semibold text-[#5A4B46] mb-1">Actual MRP (₹)</label>
+                            <input
+                              type="number"
+                              placeholder="e.g. 2299"
+                              value={newProd.originalPrice}
+                              onChange={(e) => handleNewProdActualPriceChange(e.target.value)}
+                              className="w-full p-2 bg-white border border-[#E8DCD5] rounded-xl text-xs text-[#3A2E2B] focus:border-[#D96B84] focus:outline-none"
+                            />
+                          </div>
+
+                          <div>
+                            <label className="block text-[11px] font-semibold text-[#5A4B46] mb-1">Discount (%)</label>
+                            <input
+                              type="number"
+                              min="0"
+                              max="99"
+                              placeholder="e.g. 20"
+                              value={newProd.discountPercent}
+                              onChange={(e) => handleNewProdDiscountChange(e.target.value)}
+                              className="w-full p-2 bg-white border border-[#E8DCD5] rounded-xl text-xs text-[#3A2E2B] focus:border-[#D96B84] focus:outline-none"
+                            />
+                          </div>
+
+                          <div>
+                            <label className="block text-[11px] font-bold text-[#D96B84] mb-1">Selling Price (₹) *</label>
+                            <input
+                              type="number"
+                              required
+                              placeholder="e.g. 1899"
+                              value={newProd.price}
+                              onChange={(e) => handleNewProdSellingPriceChange(e.target.value)}
+                              className="w-full p-2 bg-white border-2 border-[#FEBBCC] rounded-xl text-xs font-bold text-[#D96B84] focus:border-[#D96B84] focus:outline-none"
+                            />
+                          </div>
                         </div>
                       </div>
 
@@ -962,15 +1144,33 @@ export default function AdminDashboardModal({ isOpen, onClose, initialProductToE
                                       );
                                     })}
                                   </div>
-                                  <p className="text-xs font-bold text-[#D96B84] mt-1">₹{prod.price}</p>
+                                  <div className="flex items-center gap-2 mt-1 flex-wrap">
+                                    <span className="text-xs font-bold text-[#D96B84]">₹{prod.price}</span>
+                                    {(prod.originalPrice || prod.original_price) && (prod.originalPrice || prod.original_price) > prod.price && (
+                                      <>
+                                        <span className="text-[11px] text-[#8C7A75] line-through">
+                                          ₹{prod.originalPrice || prod.original_price}
+                                        </span>
+                                        <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 px-1.5 py-0.2 rounded border border-emerald-200">
+                                          {Math.round((((prod.originalPrice || prod.original_price) - prod.price) / (prod.originalPrice || prod.original_price)) * 100)}% OFF
+                                        </span>
+                                      </>
+                                    )}
+                                  </div>
                                 </div>
 
                                 <div className="flex flex-col gap-1">
                                   <button
                                     type="button"
                                     onClick={() => {
+                                      const orig = prod.originalPrice || prod.original_price || prod.price || '';
+                                      const sell = prod.price || '';
+                                      const disc = (orig && sell && Number(orig) > Number(sell)) ? Math.round(((Number(orig) - Number(sell)) / Number(orig)) * 100) : 0;
                                       setEditingProd({
                                         ...prod,
+                                        originalPrice: orig,
+                                        discountPercent: disc,
+                                        price: sell,
                                         categories: prodCats,
                                         category: prodCats[0]
                                       });
