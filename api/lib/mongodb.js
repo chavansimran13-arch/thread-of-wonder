@@ -8,11 +8,19 @@ let clientPromise;
 
 if (!global._mongoClientPromise) {
   client = new MongoClient(uri, options);
-  global._mongoClientPromise = client.connect();
+  global._mongoClientPromise = client.connect().catch((err) => {
+    delete global._mongoClientPromise;
+    throw err;
+  });
 }
 clientPromise = global._mongoClientPromise;
 
 export default async function getDatabase() {
-  const connectedClient = await clientPromise;
-  return connectedClient.db('thread_of_wonder');
+  try {
+    const connectedClient = await clientPromise;
+    return connectedClient.db('thread_of_wonder');
+  } catch (err) {
+    delete global._mongoClientPromise;
+    throw err;
+  }
 }
