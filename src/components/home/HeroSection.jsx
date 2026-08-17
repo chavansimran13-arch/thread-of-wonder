@@ -1,13 +1,10 @@
 import React, { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
 import { Sparkles, ArrowRight, Heart, Star } from 'lucide-react';
-import { fetchProducts, subscribeToProductChanges, getStoredLocalProducts } from '../../services/db';
+import { fetchProducts, subscribeToProductChanges } from '../../services/db';
 
 export default function HeroSection({ onExploreShop, onRequestCustom }) {
-  const [featuredItem, setFeaturedItem] = useState(() => {
-    const list = getStoredLocalProducts();
-    return (list && list.length > 0) ? (list.find((p) => p.isBestSeller || p.badge === 'Artisan Choice') || list[0]) : null;
-  });
+  const [featuredItem, setFeaturedItem] = useState(null);
 
   useEffect(() => {
     let isMounted = true;

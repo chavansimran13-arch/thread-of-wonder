@@ -1,16 +1,15 @@
 import React, { useState, useEffect } from 'react';
 import { X, Search, Sparkles, ArrowRight } from 'lucide-react';
-import { PRODUCTS } from '../../data/products';
 import { fetchProducts } from '../../services/db';
 
 export default function SearchModal({ isOpen, onClose, onSelectProduct }) {
   const [query, setQuery] = useState('');
-  const [productsList, setProductsList] = useState(PRODUCTS);
+  const [productsList, setProductsList] = useState([]);
 
   useEffect(() => {
     if (isOpen) {
       fetchProducts().then((data) => {
-        if (data && data.length > 0) setProductsList(data);
+        if (Array.isArray(data)) setProductsList(data);
       });
     }
   }, [isOpen]);

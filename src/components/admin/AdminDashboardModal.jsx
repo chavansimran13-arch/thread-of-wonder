@@ -225,48 +225,49 @@ export default function AdminDashboardModal({ isOpen, onClose, initialProductToE
     setIsUploading(true);
     let finalImageUrl = newProd.image;
 
-    if (selectedFile) {
-      const uploadedUrl = await uploadProductImage(selectedFile);
-      if (uploadedUrl) {
-        finalImageUrl = uploadedUrl;
+    try {
+      if (selectedFile) {
+        const uploadedUrl = await uploadProductImage(selectedFile);
+        if (uploadedUrl) {
+          finalImageUrl = uploadedUrl;
+        }
       }
+
+      if (!finalImageUrl) {
+        finalImageUrl = '';
+      }
+
+      const cats = newProd.categories && newProd.categories.length > 0 ? newProd.categories : [newProd.category || 'flower-bouquets'];
+
+      const prodPayload = {
+        id: `tow-p-${Date.now()}`,
+        name: newProd.name,
+        categories: cats,
+        category: cats[0],
+        price: parseFloat(newProd.price),
+        badge: newProd.badge || 'Artisan Pick',
+        images: [finalImageUrl],
+        description: newProd.description || 'Handcrafted with premium milk cotton yarn.',
+        in_stock: true,
+        inStock: true,
+        rating: 5.0,
+        reviewsCount: 1
+      };
+
+      const saved = await saveProduct(prodPayload);
+      if (Array.isArray(saved)) {
+        setProducts(saved);
+      }
+      setProdSuccess(`Added "${newProd.name}" under ${cats.map(id => validCategories.find(c => c.id === id)?.name || id).join(', ')}!`);
+      setNewProd({ name: '', categories: ['flower-bouquets'], category: 'flower-bouquets', price: '', badge: 'Artisan Pick', image: '', description: '' });
+      setSelectedFile(null);
+      setImagePreview('');
+      setTimeout(() => setProdSuccess(''), 4000);
+    } catch (err) {
+      alert(`Error saving product to MongoDB: ${err.message}`);
+    } finally {
+      setIsUploading(false);
     }
-
-    if (!finalImageUrl) {
-      finalImageUrl = '';
-    }
-
-    const cats = newProd.categories && newProd.categories.length > 0 ? newProd.categories : [newProd.category || 'flower-bouquets'];
-
-    const prodPayload = {
-      id: `tow-p-${Date.now()}`,
-      name: newProd.name,
-      categories: cats,
-      category: cats[0],
-      price: parseFloat(newProd.price),
-      badge: newProd.badge || 'Artisan Pick',
-      images: [finalImageUrl],
-      description: newProd.description || 'Handcrafted with premium milk cotton yarn.',
-      in_stock: true,
-      inStock: true,
-      rating: 5.0,
-      reviewsCount: 1
-    };
-
-    const saved = await saveProduct(prodPayload);
-    if (Array.isArray(saved)) {
-      setProducts(saved);
-    } else {
-      setProducts([saved, ...products]);
-    }
-    setProdSuccess(`Added "${newProd.name}" under ${cats.map(id => validCategories.find(c => c.id === id)?.name || id).join(', ')}!`);
-    setNewProd({ name: '', categories: ['flower-bouquets'], category: 'flower-bouquets', price: '', badge: 'Artisan Pick', image: '', description: '' });
-    setSelectedFile(null);
-    setImagePreview('');
-    setIsUploading(false);
-
-    window.dispatchEvent(new Event('productsUpdated'));
-    setTimeout(() => setProdSuccess(''), 4000);
   };
 
   const handleUpdateProductSubmit = async (e) => {
@@ -276,57 +277,64 @@ export default function AdminDashboardModal({ isOpen, onClose, initialProductToE
     setIsUploading(true);
     let finalImageUrl = editPreview || editingProd.images?.[0] || '';
 
-    if (editFile) {
-      const uploadedUrl = await uploadProductImage(editFile);
-      if (uploadedUrl) {
-        finalImageUrl = uploadedUrl;
+    try {
+      if (editFile) {
+        const uploadedUrl = await uploadProductImage(editFile);
+        if (uploadedUrl) {
+          finalImageUrl = uploadedUrl;
+        }
       }
+
+      if (!finalImageUrl) {
+        finalImageUrl = '';
+      }
+
+      const editCats = Array.isArray(editingProd.categories) && editingProd.categories.length > 0
+        ? editingProd.categories
+        : [editingProd.category || 'flower-bouquets'];
+
+      const updatedPayload = {
+        name: editingProd.name,
+        categories: editCats,
+        category: editCats[0],
+        price: parseFloat(editingProd.price),
+        original_price: editingProd.originalPrice ? parseFloat(editingProd.originalPrice) : null,
+        originalPrice: editingProd.originalPrice ? parseFloat(editingProd.originalPrice) : null,
+        badge: editingProd.badge || 'Artisan Pick',
+        images: [finalImageUrl],
+        description: editingProd.description || '',
+        in_stock: editingProd.inStock !== false,
+        inStock: editingProd.inStock !== false
+      };
+
+      const updatedList = await updateProduct(editingProd.id, updatedPayload);
+      if (Array.isArray(updatedList)) {
+        setProducts(updatedList);
+      }
+      setEditingProd(null);
+      setEditFile(null);
+      setEditPreview('');
+      setProdSuccess(`Updated "${editingProd.name}" successfully in MongoDB!`);
+      setTimeout(() => setProdSuccess(''), 4000);
+    } catch (err) {
+      alert(`Error updating product in MongoDB: ${err.message}`);
+    } finally {
+      setIsUploading(false);
     }
-
-    if (!finalImageUrl) {
-      finalImageUrl = '';
-    }
-
-    const editCats = Array.isArray(editingProd.categories) && editingProd.categories.length > 0
-      ? editingProd.categories
-      : [editingProd.category || 'flower-bouquets'];
-
-    const updatedPayload = {
-      name: editingProd.name,
-      categories: editCats,
-      category: editCats[0],
-      price: parseFloat(editingProd.price),
-      original_price: editingProd.originalPrice ? parseFloat(editingProd.originalPrice) : null,
-      originalPrice: editingProd.originalPrice ? parseFloat(editingProd.originalPrice) : null,
-      badge: editingProd.badge || 'Artisan Pick',
-      images: [finalImageUrl],
-      description: editingProd.description || '',
-      in_stock: editingProd.inStock !== false,
-      inStock: editingProd.inStock !== false
-    };
-
-    const updatedList = await updateProduct(editingProd.id, updatedPayload);
-    if (Array.isArray(updatedList)) {
-      setProducts(updatedList);
-    }
-    setEditingProd(null);
-    setEditFile(null);
-    setEditPreview('');
-    setIsUploading(false);
-    setProdSuccess(`Updated "${editingProd.name}" successfully!`);
-
-    window.dispatchEvent(new Event('productsUpdated'));
-    setTimeout(() => setProdSuccess(''), 4000);
   };
-
 
   const handleDeleteProduct = async (prodId, prodName) => {
     if (window.confirm(`Are you sure you want to delete "${prodName}"?`)) {
-      const updatedList = await deleteProduct(prodId);
-      setProducts(updatedList);
-      setProdSuccess(`Deleted "${prodName}" from shop catalog.`);
-      window.dispatchEvent(new Event('productsUpdated'));
-      setTimeout(() => setProdSuccess(''), 4000);
+      try {
+        const updatedList = await deleteProduct(prodId);
+        if (Array.isArray(updatedList)) {
+          setProducts(updatedList);
+        }
+        setProdSuccess(`Deleted "${prodName}" from shop catalog.`);
+        setTimeout(() => setProdSuccess(''), 4000);
+      } catch (err) {
+        alert(`Error deleting product from MongoDB: ${err.message}`);
+      }
     }
   };
 

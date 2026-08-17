@@ -1,80 +1,74 @@
 import { PRODUCTS } from '../data/products';
 import { GALLERY_ITEMS } from '../data/gallery';
 
-// Helper for local storage products state (instant client cache)
-export const getStoredLocalProducts = () => {
+// Flag to ensure migration runs at most once per page session
+let hasMigratedLocalProducts = false;
+
+const migrateLegacyLocalProducts = async (serverProducts) => {
+  if (hasMigratedLocalProducts) return;
+  hasMigratedLocalProducts = true;
+
   try {
     const stored = localStorage.getItem('tow_custom_products');
-    if (stored) {
-      const parsed = JSON.parse(stored);
-      // Sanitize and replace any old unwanted photos
-      const cleaned = parsed.map(p => {
-        if (p.images && p.images.some(img => img && (img.includes('1563245372-f21724e3856d') || img.includes('bjcblp.jpg')))) {
-          return {
-            ...p,
-            images: p.images.map(img =>
-              img.includes('1563245372-f21724e3856d') || img.includes('bjcblp.jpg')
-                ? 'https://images.unsplash.com/photo-1526047932273-341f2a7631f9?auto=format&fit=crop&w=800&q=80'
-                : img
-            )
-          };
-        }
-        return p;
-      });
-      return cleaned;
+    if (!stored) return;
+
+    const parsed = JSON.parse(stored);
+    if (!Array.isArray(parsed) || parsed.length === 0) {
+      localStorage.removeItem('tow_custom_products');
+      return;
     }
-  } catch (err) {
-    console.warn('Error loading stored products:', err);
-  }
-  return PRODUCTS;
-};
 
-const setStoredLocalProducts = (prods) => {
-  try {
-    localStorage.setItem('tow_custom_products', JSON.stringify(prods));
-  } catch (err) {
-    console.warn('Error saving local products:', err);
-  }
-};
+    const serverIds = new Set((serverProducts || []).map(p => p.id));
+    const legacyOnlyProds = parsed.filter(p => p && p.id && !serverIds.has(p.id) && !p.id.startsWith('tow-p0'));
 
-// 1. Fetch Products from MongoDB API
-export const fetchProducts = async () => {
-  const localProds = getStoredLocalProducts();
-  const localMap = new Map((localProds || []).map(p => [p.id, p]));
-
-  const mergeLocalOverrides = (serverList) => {
-    if (!Array.isArray(serverList) || serverList.length === 0) return localProds;
-    const merged = serverList.map(serverProd => {
-      const localProd = localMap.get(serverProd.id);
-      if (localProd) {
-        return { ...serverProd, ...localProd };
+    for (const prod of legacyOnlyProds) {
+      try {
+        await fetch('/api/products', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(prod)
+        });
+      } catch (e) {
+        console.warn('Migration error for product:', prod.id, e);
       }
-      return serverProd;
-    });
+    }
 
-    const serverIds = new Set(serverList.map(p => p.id));
-    (localProds || []).forEach(p => {
-      if (!serverIds.has(p.id)) merged.push(p);
-    });
+    localStorage.removeItem('tow_custom_products');
+  } catch (err) {
+    console.warn('Error migrating legacy local products:', err);
+  }
+};
 
-    setStoredLocalProducts(merged);
-    return merged;
-  };
+// Deprecated local storage reader (maintained for backwards compatibility, returns empty array)
+export const getStoredLocalProducts = () => {
+  return [];
+};
 
+// 1. Fetch Products from MongoDB API (Single Source of Truth)
+export const fetchProducts = async () => {
   try {
-    const res = await fetch('/api/products', { cache: 'no-store' });
+    const res = await fetch(`/api/products?_t=${Date.now()}`, {
+      cache: 'no-store',
+      headers: {
+        'Cache-Control': 'no-cache, no-store, must-revalidate',
+        'Pragma': 'no-cache'
+      }
+    });
+
     if (res.ok) {
       const data = await res.json();
-      if (Array.isArray(data) && data.length > 0) {
-        setStoredLocalProducts(data);
+      if (Array.isArray(data)) {
+        await migrateLegacyLocalProducts(data);
         return data;
       }
+    } else {
+      console.warn('MongoDB API fetchProducts returned status:', res.status);
     }
   } catch (err) {
-    console.warn('MongoDB API fetch products warning:', err);
+    console.warn('MongoDB API fetchProducts network error:', err);
   }
 
-  return getStoredLocalProducts();
+  return [];
 };
 
 // Polling Subscription Helper for live updates across all devices
@@ -90,70 +84,54 @@ export const subscribeToProductChanges = (callback) => {
 
 // Save a new product to MongoDB
 export const saveProduct = async (prodPayload) => {
-  // 1. Instant optimistic update to local cache
-  const currentProds = getStoredLocalProducts();
-  const updatedProds = [prodPayload, ...currentProds.filter(p => p.id !== prodPayload.id)];
-  setStoredLocalProducts(updatedProds);
-  window.dispatchEvent(new Event('productsUpdated'));
+  const res = await fetch('/api/products', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(prodPayload)
+  });
 
-  // 2. Persist to MongoDB API in background
-  try {
-    const res = await fetch('/api/products', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(prodPayload)
-    });
-    if (res.ok) {
-      return await fetchProducts();
-    }
-  } catch (err) {
-    console.warn('MongoDB saveProduct error:', err);
+  if (!res.ok) {
+    const errData = await res.json().catch(() => ({}));
+    throw new Error(errData.error || 'Failed to save product in MongoDB');
   }
 
-  return getStoredLocalProducts();
+  const updatedProducts = await res.json();
+  window.dispatchEvent(new Event('productsUpdated'));
+  return updatedProducts;
 };
 
 // Update an existing product in MongoDB
 export const updateProduct = async (prodId, updatedPayload) => {
-  // 1. Instant optimistic update to local cache
-  const currentProds = getStoredLocalProducts();
-  const updatedProds = currentProds.map(p => p.id === prodId ? { ...p, ...updatedPayload } : p);
-  setStoredLocalProducts(updatedProds);
-  window.dispatchEvent(new Event('productsUpdated'));
+  const res = await fetch(`/api/products?id=${encodeURIComponent(prodId)}`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ ...updatedPayload, id: prodId })
+  });
 
-  // 2. Persist to MongoDB API in background
-  try {
-    const res = await fetch(`/api/products?id=${encodeURIComponent(prodId)}`, {
-      method: 'PUT',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ ...updatedPayload, id: prodId })
-    });
-    if (res.ok) {
-      return await fetchProducts();
-    }
-  } catch (err) {
-    console.warn('MongoDB updateProduct error:', err);
+  if (!res.ok) {
+    const errData = await res.json().catch(() => ({}));
+    throw new Error(errData.error || `Failed to update product ${prodId} in MongoDB`);
   }
 
-  return getStoredLocalProducts();
+  const updatedProducts = await res.json();
+  window.dispatchEvent(new Event('productsUpdated'));
+  return updatedProducts;
 };
 
 // Delete a product from MongoDB
 export const deleteProduct = async (prodId) => {
-  // 1. Instant optimistic update to local cache
-  const currentProds = getStoredLocalProducts();
-  const updatedProds = currentProds.filter(p => p.id !== prodId);
-  setStoredLocalProducts(updatedProds);
-  window.dispatchEvent(new Event('productsUpdated'));
+  const res = await fetch(`/api/products?id=${encodeURIComponent(prodId)}`, {
+    method: 'DELETE'
+  });
 
-  // 2. Persist to MongoDB API in background
-  try {
-    await fetch(`/api/products?id=${encodeURIComponent(prodId)}`, { method: 'DELETE' });
-  } catch (err) {
-    console.warn('MongoDB deleteProduct error:', err);
+  if (!res.ok) {
+    const errData = await res.json().catch(() => ({}));
+    throw new Error(errData.error || `Failed to delete product ${prodId} from MongoDB`);
   }
 
-  return getStoredLocalProducts();
+  const updatedProducts = await res.json();
+  window.dispatchEvent(new Event('productsUpdated'));
+  return updatedProducts;
 };
 
 // 2. Search Live Order Status from MongoDB
