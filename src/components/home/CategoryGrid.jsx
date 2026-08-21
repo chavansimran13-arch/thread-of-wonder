@@ -20,8 +20,33 @@ export default function CategoryGrid({ onSelectCategory }) {
           </p>
         </div>
 
-        {/* Categories Grid */}
-        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4 sm:gap-6">
+        {/* Mobile Horizontal Story Circles Carousel (Knotscape Mobile Style) */}
+        <div className="sm:hidden -mx-4 px-4 overflow-x-auto no-scrollbar flex space-x-4 pb-4">
+          {PRODUCT_CATEGORIES.filter(c => c.id !== 'all').map((cat) => (
+            <button
+              key={cat.id}
+              onClick={() => onSelectCategory(cat.id)}
+              className="flex flex-col items-center flex-shrink-0 w-20 group text-center focus:outline-hidden"
+            >
+              <div className="relative p-1 rounded-full bg-gradient-to-tr from-[#D66A8A] via-[#FEBBCC] to-[#C9A876] shadow-xs group-active:scale-95 transition-transform">
+                <div className="w-16 h-16 rounded-full bg-[#FBF8F3] border-2 border-white flex items-center justify-center text-2xl shadow-inner">
+                  {cat.icon}
+                </div>
+                {cat.badge && (
+                  <span className="absolute -bottom-1 left-1/2 -translate-x-1/2 px-1.5 py-0.5 text-[9px] font-bold bg-[#D66A8A] text-white rounded-full whitespace-nowrap shadow-xs">
+                    {cat.badge}
+                  </span>
+                )}
+              </div>
+              <span className="text-xs font-semibold text-[#3A2E2B] mt-2 group-hover:text-[#D66A8A] line-clamp-1">
+                {cat.name}
+              </span>
+            </button>
+          ))}
+        </div>
+
+        {/* Desktop & Tablet Categories Grid */}
+        <div className="hidden sm:grid sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4 sm:gap-6">
           {PRODUCT_CATEGORIES.filter(c => c.id !== 'all').map((cat) => (
             <div
               key={cat.id}

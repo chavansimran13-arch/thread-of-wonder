@@ -8,6 +8,7 @@ import AnimatedYarnLoader from './components/common/AnimatedYarnLoader';
 import AnnouncementBar from './components/common/AnnouncementBar';
 import Header from './components/common/Header';
 import Footer from './components/common/Footer';
+import MobileBottomBar from './components/common/MobileBottomBar';
 import SearchModal from './components/common/SearchModal';
 import AuthModal from './components/common/AuthModal';
 import AdminDashboardModal from './components/admin/AdminDashboardModal';
@@ -90,7 +91,7 @@ export default function App() {
                 />
 
               {/* 3. Main Page Content View */}
-              <main className="flex-1">
+              <main className="flex-1 pb-16 md:pb-0">
                 {currentTab === 'home' && (
                   <>
                     <HeroSection
@@ -140,6 +141,27 @@ export default function App() {
                   setIsAdminOpen(true);
                 }}
               />
+
+              {/* 5. Mobile Sticky Bottom Bar */}
+              <MobileBottomBar
+                currentTab={currentTab}
+                setCurrentTab={(tab) => {
+                  setCurrentTab(tab);
+                  window.scrollTo({ top: 0, behavior: 'smooth' });
+                }}
+                onOpenSearch={() => setIsSearchOpen(true)}
+              />
+
+              {/* 6. Floating WhatsApp Button (Knotscape Mobile Quick Support) */}
+              <a
+                href="https://wa.me/919876543210?text=Hi%20Threads%20Of%20Wonder!%20I%20have%20an%20inquiry%20about%20custom%20crochet."
+                target="_blank"
+                rel="noopener noreferrer"
+                className="fixed bottom-20 right-4 z-40 p-3 bg-[#25D366] text-white rounded-full shadow-lg hover:scale-110 active:scale-95 transition-all flex items-center justify-center md:bottom-6"
+                title="Chat on WhatsApp"
+              >
+                <span className="text-xl">💬</span>
+              </a>
 
               {/* 5. Modals & Drawers */}
               <CartDrawer onProceedCheckout={() => setIsCheckoutOpen(true)} />

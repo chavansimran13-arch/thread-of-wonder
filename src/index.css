@@ -3,10 +3,10 @@
 
 @layer base {
   :root {
-    --color-cream-light: #FFFDF9;
+    --color-cream-light: #FBF8F3;
     --color-cream: #FFEECC;
     --color-peach-light: #FFDDCC;
-    --color-pink-soft: #FFCCCC;
+    --color-pink-soft: #F5E6E0;
     --color-pink-sweet: #FEBBCC;
     --color-rose-dark: #D66A8A;
     --color-rose-hover: #C25475;
@@ -15,10 +15,14 @@
     --color-yarn-brown: #5C4033;
     --color-text-dark: #3A2E2B;
     --color-text-muted: #7A6965;
+    --color-knotscape-soft: #FBF8F3;
+    --color-knotscape-sage: #E8F0EA;
+    --color-knotscape-blush: #F5E6E0;
+    --color-knotscape-terracotta: #C9A876;
   }
 
   body {
-    font-family: 'Outfit', sans-serif;
+    font-family: 'Handlee', 'Outfit', sans-serif;
     background-color: var(--color-cream-light);
     color: var(--color-text-dark);
     overflow-x: hidden;
@@ -26,13 +30,31 @@
     padding: 0;
   }
 
-  h1, h2, h3, .font-serif-luxury {
+  h1, h2, h3, .font-heading-knotscape {
+    font-family: 'Grandstander', 'Playfair Display', cursive, sans-serif;
+  }
+
+  .font-serif-luxury {
     font-family: 'Playfair Display', serif;
   }
 
   .font-script {
-    font-family: 'Caveat', cursive;
+    font-family: 'Caveat', 'Handlee', cursive;
   }
+
+  .font-handlee {
+    font-family: 'Handlee', cursive;
+  }
+}
+
+/* Hide scrollbar for Chrome, Safari and Opera */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+/* Hide scrollbar for IE, Edge and Firefox */
+.no-scrollbar {
+  -ms-overflow-style: none;  /* IE and Edge */
+  scrollbar-width: none;  /* Firefox */
 }
 
 /* Custom Crochet Visual Enhancements */

@@ -59,9 +59,9 @@ export default function HeroSection({ onExploreShop, onRequestCustom }) {
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.7, delay: 0.1 }}
-              className="text-4xl sm:text-5xl lg:text-6xl font-serif font-bold text-[#3A2E2B] leading-tight"
+              className="text-3xl sm:text-5xl lg:text-6xl font-heading-knotscape font-bold text-[#3A2E2B] leading-tight"
             >
-              Handmade Wonders Stitched With <span className="text-[#D66A8A] italic">Love & Elegance</span>
+              Handmade Wonders Stitched With <span className="text-[#D66A8A] italic font-handlee">Love & Elegance</span>
             </motion.h1>
 
             {/* Subtext */}

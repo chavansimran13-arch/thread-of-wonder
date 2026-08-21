@@ -202,35 +202,106 @@ export default function Header({ currentTab, setCurrentTab, onOpenSearch, onOpen
         </div>
       </div>
 
-      {/* Mobile Drawer Menu */}
+      {/* Mobile Drawer Overlay & Slide-out Menu */}
       {mobileMenuOpen && (
-        <div className="lg:hidden bg-[#FFFDF9] border-b border-[#FEBBCC]/40 px-4 pt-2 pb-6 space-y-3">
-          {navLinks.map((link) => (
-            <button
-              key={link.id}
-              onClick={() => {
-                setCurrentTab(link.id);
-                setMobileMenuOpen(false);
-              }}
-              className={`block w-full text-left py-2 px-3 rounded-xl text-base font-medium transition-colors ${
-                currentTab === link.id
-                  ? 'bg-[#FFEECC] text-[#D66A8A] font-semibold'
-                  : 'text-[#3A2E2B] hover:bg-[#F5EBE6]'
-              }`}
-            >
-              {link.label}
-            </button>
-          ))}
-          <button
-            onClick={() => {
-              onOpenTracker();
-              setMobileMenuOpen(false);
-            }}
-            className="flex items-center space-x-2 w-full text-left py-2.5 px-3 bg-[#FFEECC] text-[#3A2E2B] rounded-xl text-sm font-semibold mt-2"
-          >
-            <Truck className="w-4 h-4 text-[#D66A8A]" />
-            <span>Track Existing Order</span>
-          </button>
+        <div className="lg:hidden fixed inset-0 z-50 flex">
+          {/* Backdrop */}
+          <div
+            className="fixed inset-0 bg-black/40 backdrop-blur-xs transition-opacity"
+            onClick={() => setMobileMenuOpen(false)}
+          />
+
+          {/* Drawer Container */}
+          <div className="relative w-4/5 max-w-sm bg-[#FBF8F3] h-full shadow-2xl flex flex-col justify-between overflow-y-auto animate-in slide-in-from-left duration-300 z-50">
+            {/* Drawer Top Header */}
+            <div>
+              <div className="p-5 border-b border-[#FEBBCC]/30 flex items-center justify-between bg-[#FFEECC]/40">
+                <div className="flex items-center space-x-2">
+                  <span className="text-2xl">🧶</span>
+                  <div>
+                    <span className="font-heading-knotscape text-lg font-bold text-[#3A2E2B] block leading-tight">
+                      Threads Of Wonder
+                    </span>
+                    <span className="text-xs font-handlee text-[#D66A8A]">handmade with love ♡</span>
+                  </div>
+                </div>
+                <button
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="p-2 rounded-full hover:bg-[#FEBBCC]/30 text-[#3A2E2B] transition-colors"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+
+              {/* Quick Search Bar inside Drawer */}
+              <div className="p-4 border-b border-[#FEBBCC]/20">
+                <button
+                  onClick={() => {
+                    setMobileMenuOpen(false);
+                    onOpenSearch();
+                  }}
+                  className="w-full flex items-center space-x-2 px-4 py-2.5 bg-[#FFFDF9] border border-[#FEBBCC]/50 rounded-2xl text-xs text-[#7A6965] shadow-xs"
+                >
+                  <Search className="w-4 h-4 text-[#D66A8A]" />
+                  <span>Search flower bouquets, plushies...</span>
+                </button>
+              </div>
+
+              {/* Menu Links List */}
+              <div className="p-4 space-y-1.5">
+                {navLinks.map((link) => (
+                  <button
+                    key={link.id}
+                    onClick={() => {
+                      setCurrentTab(link.id);
+                      setMobileMenuOpen(false);
+                    }}
+                    className={`flex items-center justify-between w-full text-left py-3 px-4 rounded-2xl text-sm font-semibold transition-all ${
+                      currentTab === link.id
+                        ? 'bg-[#FFEECC] text-[#D66A8A] shadow-xs'
+                        : 'text-[#3A2E2B] hover:bg-[#F5EBE6]'
+                    }`}
+                  >
+                    <span>{link.label}</span>
+                    {link.badge && (
+                      <span className="px-2 py-0.5 text-[10px] font-bold bg-[#D66A8A] text-white rounded-full">
+                        {link.badge}
+                      </span>
+                    )}
+                  </button>
+                ))}
+
+                {/* Track Order Drawer Action */}
+                <button
+                  onClick={() => {
+                    onOpenTracker();
+                    setMobileMenuOpen(false);
+                  }}
+                  className="flex items-center space-x-3 w-full text-left py-3 px-4 bg-[#E8F0EA] text-[#38583B] rounded-2xl text-sm font-bold mt-3 shadow-xs border border-[#38583B]/20"
+                >
+                  <Truck className="w-4 h-4 text-[#38583B]" />
+                  <span>Track Existing Order</span>
+                </button>
+              </div>
+            </div>
+
+            {/* Drawer Bottom Footer & WhatsApp Quick Chat */}
+            <div className="p-4 border-t border-[#FEBBCC]/30 bg-[#FFFDF9] space-y-3">
+              <a
+                href="https://wa.me/919876543210?text=Hi%20Threads%20Of%20Wonder!%20I%20have%20an%20inquiry%20about%20custom%20crochet."
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex items-center justify-center space-x-2 w-full py-3 bg-[#25D366] text-white rounded-2xl font-bold text-xs shadow-md hover:opacity-90 transition-opacity"
+              >
+                <span className="text-base">💬</span>
+                <span>Chat with us on WhatsApp</span>
+              </a>
+
+              <p className="text-[11px] text-center text-[#7A6965] font-handlee">
+                ✨ Stitched loop by loop with pure milk cotton ✨
+              </p>
+            </div>
+          </div>
         </div>
       )}
     </header>

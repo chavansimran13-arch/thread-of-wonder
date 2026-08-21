@@ -11,6 +11,31 @@ export default function Footer({ onOpenTab, onOpenPolicy, onOpenAdmin }) {
       <div className="absolute top-0 right-0 w-80 h-80 bg-[#FEBBCC] rounded-full filter blur-3xl opacity-30 pointer-events-none" />
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
+        
+        {/* Knotscape Style Trust Badges Bar */}
+        <div className="mb-12 grid grid-cols-2 md:grid-cols-4 gap-4 p-4 sm:p-6 bg-[#FBF8F3] rounded-3xl border border-[#FEBBCC]/40 shadow-xs text-center">
+          <div className="flex flex-col items-center space-y-1">
+            <span className="text-2xl">🧶</span>
+            <span className="text-xs font-bold text-[#3A2E2B]">100% Milk Cotton</span>
+            <span className="text-[10px] text-[#7A6965]">Soft & Long-lasting</span>
+          </div>
+          <div className="flex flex-col items-center space-y-1">
+            <span className="text-2xl">💐</span>
+            <span className="text-xs font-bold text-[#3A2E2B]">Eternal Flowers</span>
+            <span className="text-[10px] text-[#7A6965]">Never fade or wither</span>
+          </div>
+          <div className="flex flex-col items-center space-y-1">
+            <span className="text-2xl">📦</span>
+            <span className="text-xs font-bold text-[#3A2E2B]">Pan-India Delivery</span>
+            <span className="text-[10px] text-[#7A6965]">Safe & Trackable</span>
+          </div>
+          <div className="flex flex-col items-center space-y-1">
+            <span className="text-2xl">🔒</span>
+            <span className="text-xs font-bold text-[#3A2E2B]">Secure Checkout</span>
+            <span className="text-[10px] text-[#7A6965]">UPI & Card Payments</span>
+          </div>
+        </div>
+
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-10 pb-12 border-b border-[#FEBBCC]/30">
           
           {/* Brand Info */}

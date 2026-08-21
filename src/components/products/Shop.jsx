@@ -114,12 +114,12 @@ export default function Shop({ initialCategory = 'all', onQuickView, onEditProdu
         <div className="p-4 sm:p-6 rounded-3xl bg-[#FFFDF9] border border-[#FEBBCC]/40 shadow-xs flex flex-col md:flex-row gap-4 items-center justify-between">
           
           {/* Category Tabs */}
-          <div className="flex space-x-2 overflow-x-auto w-full md:w-auto pb-2 md:pb-0 scrollbar-none">
+          <div className="flex space-x-2 overflow-x-auto w-full md:w-auto pb-2 md:pb-0 no-scrollbar">
             {PRODUCT_CATEGORIES.map((cat) => (
               <button
                 key={cat.id}
                 onClick={() => setSelectedCategory(cat.id)}
-                className={`px-4 py-2 rounded-full text-xs font-bold whitespace-nowrap transition-all ${
+                className={`px-3.5 py-2 rounded-full text-xs font-bold whitespace-nowrap transition-all flex-shrink-0 ${
                   selectedCategory === cat.id
                     ? 'bg-[#D66A8A] text-white shadow-soft-pink'
                     : 'bg-[#FFEECC]/40 text-[#3A2E2B] hover:bg-[#FFEECC]'
@@ -150,7 +150,7 @@ export default function Shop({ initialCategory = 'all', onQuickView, onEditProdu
 
         </div>
 
-        {/* Product Grid */}
+        {/* Product Grid - 2 columns on mobile */}
         {filtered.length === 0 ? (
           <div className="p-12 text-center bg-[#FFFDF9] rounded-3xl border border-[#FEBBCC]/40 space-y-3">
             <span className="text-4xl">🌷</span>
@@ -167,7 +167,7 @@ export default function Shop({ initialCategory = 'all', onQuickView, onEditProdu
             </button>
           </div>
         ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
+          <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-6">
             {filtered.map((product) => (
               <ProductCard
                 key={product.id}
