@@ -19,7 +19,10 @@ export default function ProductCard({ product, onQuickView, onEditProduct }) {
     <div className="group relative rounded-2xl sm:rounded-3xl bg-[#FFFDF9] border border-[#FEBBCC]/30 hover:border-[#FEBBCC] shadow-xs hover:shadow-luxury-hover transition-all duration-300 overflow-hidden flex flex-col justify-between">
       
       {/* Image Container */}
-      <div className="relative aspect-4/5 sm:aspect-square overflow-hidden bg-[#FFEECC]/30">
+      <div 
+        onClick={() => onQuickView(product)}
+        className="relative aspect-4/5 sm:aspect-square overflow-hidden bg-[#FFEECC]/30 cursor-pointer"
+      >
         <img
           key={product.images?.[0]}
           src={product.images?.[0]}

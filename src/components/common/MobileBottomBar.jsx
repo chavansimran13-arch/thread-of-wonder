@@ -19,7 +19,7 @@ export default function MobileBottomBar({ currentTab, setCurrentTab, onOpenSearc
     },
     {
       id: 'shop',
-      label: 'Shop',
+      label: 'Products',
       icon: Grid,
       action: () => {
         setCurrentTab('shop');
