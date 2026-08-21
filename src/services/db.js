@@ -219,7 +219,7 @@ export const fetchReviews = async () => {
 };
 
 // 6. Lead Artisan Photo Settings
-export const DEFAULT_LEAD_ARTISAN_PHOTO = '';
+export const DEFAULT_LEAD_ARTISAN_PHOTO = 'https://images.unsplash.com/photo-1544816155-12df9643f363?w=1000&auto=format&fit=crop&q=80';
 
 export const getLeadArtisanPhoto = () => {
   try {
